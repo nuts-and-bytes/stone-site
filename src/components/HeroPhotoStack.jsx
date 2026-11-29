@@ -22,8 +22,7 @@ const photos = [
   },
   {
     id: 'quest',
-    src: `${BASE}shots/quest-960.webp`,
-    srcSet: `${BASE}shots/quest-960.webp 960w, ${BASE}shots/quest-1920.webp 1920w`,
+    src: `${BASE}media/quest-island-poster.jpg`,
     alt: 'Product Quest 星火岛的游戏实景',
     caption: 'Product Quest · 星火岛实景',
     href: ghUrl('Product-quest/'),

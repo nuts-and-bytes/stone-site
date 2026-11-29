@@ -7,6 +7,7 @@ import HuntlineResumeDemo from '../components/HuntlineResumeDemo'
 import StoneCorner from '../components/StoneCorner'
 import HeroPhotoStack from '../components/HeroPhotoStack'
 import LoadingScene from '../components/LoadingScene'
+import AmbientMotionPlate from '../components/AmbientMotionPlate'
 import { blogUrl, ghUrl } from '../config'
 
 /* ---------- 数据 ---------- */
@@ -180,6 +181,36 @@ export default function Home() {
     return () => window.clearTimeout(timer)
   }, [questLoaded, questFrameReady])
 
+  useEffect(() => {
+    const base = import.meta.env.BASE_URL
+    const loadScript = (src) => new Promise((resolve) => {
+      if (document.querySelector(`script[src="${src}"]`)) {
+        resolve()
+        return
+      }
+      const s = document.createElement('script')
+      s.src = src
+      s.async = false
+      s.onload = () => resolve()
+      s.onerror = () => resolve()
+      document.body.appendChild(s)
+    })
+    loadScript(`${base}scenes/stick.js`).then(() => loadScript(`${base}scenes/stone-desk-crew.js`))
+  }, [])
+
+  useEffect(() => {
+    const reduced = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
+    if (reduced) return
+    const path = document.querySelector('.hero-ink path')
+    if (!path) return
+    const onScroll = () => {
+      const progress = Math.min(1, Math.max(0, window.scrollY / 520))
+      path.style.strokeDashoffset = (progress * 0.42).toFixed(3)
+    }
+    window.addEventListener('scroll', onScroll, { passive: true })
+    return () => window.removeEventListener('scroll', onScroll)
+  }, [])
+
   return (
     <>
       {/* ══════════ HERO ══════════ */}
@@ -262,15 +293,11 @@ export default function Home() {
               ) : (
                 <div className="quest-showcase">
                   <button type="button" className="quest-hero-frame" onClick={() => setQuestLoaded(true)} aria-label="点击画面直接试玩 Product Quest">
-                    <img
-                      className="shot-16x9 quest-hero-img"
-                      src={`${import.meta.env.BASE_URL}shots/quest-1920.webp`}
-                      srcSet={`${import.meta.env.BASE_URL}shots/quest-960.webp 960w, ${import.meta.env.BASE_URL}shots/quest-1920.webp 1920w`}
-                      sizes="(max-width: 1000px) 95vw, 960px"
-                      width="1920"
-                      height="1080"
+                    <AmbientMotionPlate
+                      className="quest-hero-motion"
+                      src={`${import.meta.env.BASE_URL}media/quest-island.mp4`}
+                      poster={`${import.meta.env.BASE_URL}media/quest-island-poster.jpg`}
                       alt="Product Quest 星火岛的游戏实景"
-                      loading="lazy"
                     />
                   </button>
                   <button className="quest-try" onClick={() => setQuestLoaded(true)}>
@@ -309,9 +336,14 @@ export default function Home() {
             </p>
 
             <figure className="plate site-preview">
-              <div>
-                <img className="shot-16x9" src={`${import.meta.env.BASE_URL}shots/health-heystone.webp`} width="1280" height="720" alt="懂点健康网站首页：谣言法庭、身体图解与播客精读" loading="lazy" />
-              </div>
+              <a href="https://health.heystone.site/" target="_blank" rel="noopener noreferrer" aria-label="打开懂点健康，查看真实网站">
+                <AmbientMotionPlate
+                  src={`${import.meta.env.BASE_URL}media/health-live.mp4`}
+                  poster={`${import.meta.env.BASE_URL}shots/health-heystone.webp`}
+                  url="health.heystone.site"
+                  alt="懂点健康网站首页：谣言法庭、身体图解与播客精读"
+                />
+              </a>
               <figcaption>先猜真假，再看原理动画与 WHO、荟萃分析等原始证据。</figcaption>
             </figure>
             <div className="case-entry">
@@ -339,12 +371,14 @@ export default function Home() {
             </p>
 
             <figure className="plate site-preview">
-              <div>
-                <picture>
-                  <source media="(max-width: 640px)" srcSet={`${import.meta.env.BASE_URL}shots/youdang-mobile.png`} width="390" height="426" />
-                  <img src={`${import.meta.env.BASE_URL}shots/youdang.png`} width="1280" height="720" alt="游荡集网站首页：海浪背景与播客阅读主题" loading="lazy" />
-                </picture>
-              </div>
+              <a href="https://youdang.heystone.site/" target="_blank" rel="noopener noreferrer" aria-label="打开游荡集，开始阅读">
+                <AmbientMotionPlate
+                  src={`${import.meta.env.BASE_URL}media/youdang-live.mp4`}
+                  poster={`${import.meta.env.BASE_URL}shots/youdang.png`}
+                  url="youdang.heystone.site"
+                  alt="游荡集网站首页：海浪背景与播客阅读主题"
+                />
+              </a>
               <figcaption>在声音里游荡世界，把长篇谈话留在纸上。</figcaption>
             </figure>
             <div className="case-entry">
@@ -362,9 +396,14 @@ export default function Home() {
             <p className="case-purpose">AI 圈每天都在刷屏碎片快讯，但真正帮人建立坐标系的好研究，往往藏在几十页长报告里。我把自己在读的投资与研究机构深度长文挑出来，覆盖产业史观、竞争格局与具身智能，配上梳理脉络的中文导读——去掉杂音，留给愿意静下心一次读完的人。</p>
 
             <figure className="plate site-preview">
-              <div>
-                <img className="shot-16x9" src={`${import.meta.env.BASE_URL}shots/research-edition.webp`} width="1280" height="720" alt="Research Edition 首页：AI 产业长文与报告" loading="lazy" />
-              </div>
+              <a href="https://read.heystone.site" target="_blank" rel="noopener noreferrer" aria-label="打开 Research Edition 深度阅读室">
+                <AmbientMotionPlate
+                  src={`${import.meta.env.BASE_URL}media/research-live.mp4`}
+                  poster={`${import.meta.env.BASE_URL}shots/research-edition.webp`}
+                  url="read.heystone.site"
+                  alt="Research Edition 首页：AI 产业长文与报告"
+                />
+              </a>
               <figcaption>从目录挑一篇，一次读完。</figcaption>
             </figure>
             <div className="case-entry">
@@ -434,7 +473,7 @@ export default function Home() {
                 读过的资料总像指缝里的沙子，收藏了也很少再翻开？这篇长文写了我自己正在用的笨办法：怎么从读完一篇文章开始，让 AI 帮忙攒出有出处、找得回、还能彼此长出关联的笔记。附上了真实图谱、完整提示词和拿走就能用的起步包。
               </p>
             </div>
-            <img className="post-preview" src="/images/second-brain.webp" alt="我的 Obsidian 知识库真实关系图谱" width="1920" height="1080" loading="lazy" />
+            <img className="post-preview" src={`${import.meta.env.BASE_URL}images/second-brain.webp`} alt="我的 Obsidian 知识库真实关系图谱" width="1920" height="1080" loading="lazy" />
             <span className="post-arrow" aria-hidden="true">→</span>
           </a>
           <p className="writing-more rv">
@@ -453,7 +492,7 @@ export default function Home() {
 
           <div className="about-layout">
             <div className="about about-short rv">
-              <p className="about-intro">我是朱鑫垚，朋友们也叫我石头。</p>
+              <p className="about-intro">我是 xinyao，朋友们也叫我石头。</p>
               <p>在北外读国际商务，虽非科班，但喜欢用 AI 把身边遇到的真问题做成能用的作品。建这个小站就像把书房门虚掩着留盏灯——比起单向展示，更期待顺着这些作品和文字，遇上同频的朋友，互相学习、交换好奇。</p>
             </div>
             <div className="contact contact-compact rv">
@@ -474,6 +513,11 @@ export default function Home() {
               </div>
             </div>
           </div>
+
+          <figure className="desk-crew-stage rv">
+            <stick-scene scene="stone-desk-crew" play="view" no-font style={{ height: '210px', width: '100%' }} />
+            <figcaption>书桌日常：贴出一个小念头，拉着 AI 敲敲打打把它做成能用的东西（点击画面可重播）。</figcaption>
+          </figure>
         </div>
       </section>
 
