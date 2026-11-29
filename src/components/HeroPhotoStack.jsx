@@ -5,6 +5,7 @@ const BASE = import.meta.env.BASE_URL
 const DRAG_SLOP = 8
 const SWIPE_DISTANCE = 36
 const WHEEL_IDLE_MS = 220
+const WHEEL_AXIS_CHANGE_RATIO = 2
 const SWIPE_TARGET = '.hero-photo-flip, .hero-stack-back, .hero-stack-mid'
 
 const photos = [
@@ -71,18 +72,33 @@ export default function HeroPhotoStack() {
       const dy = event.deltaY * unit
       if (!dx && !dy) return
 
-      // Keep the chosen axis and flip limit through the trackpad's momentum events.
       if (!wheel || event.timeStamp - wheel.lastAt >= WHEEL_IDLE_MS) {
-        wheel = { lastAt: event.timeStamp, x: 0, y: 0, axis: null, flipped: false }
+        wheel = { lastAt: event.timeStamp, x: 0, y: 0, axis: null, crossDelta: 0, flipped: false }
       }
       wheel.lastAt = event.timeStamp
-      if (wheel.axis === 'vertical') return
 
-      wheel.x += dx
       if (wheel.axis === null) {
+        wheel.x += dx
         wheel.y += dy
         if (Math.max(Math.abs(wheel.x), Math.abs(wheel.y)) >= DRAG_SLOP) {
           wheel.axis = Math.abs(wheel.x) > Math.abs(wheel.y) ? 'horizontal' : 'vertical'
+        }
+      } else {
+        const wasHorizontal = wheel.axis === 'horizontal'
+        const across = wasHorizontal ? dy : dx
+        const along = wasHorizontal ? dx : dy
+
+        // A clear turn starts a new gesture. Brief diagonal drift keeps the momentum lock.
+        wheel.crossDelta = Math.abs(across) >= WHEEL_AXIS_CHANGE_RATIO * Math.abs(along)
+          ? wheel.crossDelta + across
+          : 0
+        if (Math.abs(wheel.crossDelta) >= DRAG_SLOP) {
+          wheel.axis = wasHorizontal ? 'vertical' : 'horizontal'
+          wheel.x = wasHorizontal ? 0 : wheel.crossDelta
+          wheel.crossDelta = 0
+          wheel.flipped = false
+        } else if (wasHorizontal) {
+          wheel.x += dx
         }
       }
       if (wheel.axis === 'vertical') return
