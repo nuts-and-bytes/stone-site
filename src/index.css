@@ -1696,6 +1696,7 @@ body::after {
 .hero-stack-stage {
   position: relative;
   display: block;
+  touch-action: pan-y pinch-zoom;
 }
 .hero-stack-card {
   display: block;
@@ -1761,7 +1762,6 @@ body::after {
   width: 100%;
   padding: 0;
   background: var(--paper-deep);
-  touch-action: pan-y;
   -webkit-tap-highlight-color: transparent;
 }
 .hero-photo-flip:focus-visible {

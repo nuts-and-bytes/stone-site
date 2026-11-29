@@ -1,7 +1,12 @@
-import { useRef, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { ghUrl } from '../config'
 
 const BASE = import.meta.env.BASE_URL
+const DRAG_SLOP = 8
+const SWIPE_DISTANCE = 36
+const WHEEL_IDLE_MS = 220
+const WHEEL_AXIS_CHANGE_RATIO = 2
+const SWIPE_TARGET = '.hero-photo-flip, .hero-stack-back, .hero-stack-mid'
 
 const photos = [
   {
@@ -42,44 +47,121 @@ export default function HeroPhotoStack() {
   const [index, setIndex] = useState(0)
   const [direction, setDirection] = useState(1)
   const [flipCount, setFlipCount] = useState(0)
-  const touchStartRef = useRef(null)
-  const swipedRef = useRef(false)
+  const stageRef = useRef(null)
+  const pointerRef = useRef(null)
+  const suppressClickRef = useRef(false)
 
   const current = photos[index]
   const nextPhoto = photos[(index + 1) % photos.length]
-  const backPhoto = photos[(index + 2) % photos.length]
+  const backPhoto = photos[(index - 1 + photos.length) % photos.length]
 
-  const step = (delta) => {
+  const step = useCallback((delta) => {
     setDirection(delta >= 0 ? 1 : -1)
     setIndex((prev) => (prev + delta + photos.length) % photos.length)
     setFlipCount((c) => c + 1)
-  }
+  }, [])
 
-  const handlePhotoClick = () => {
-    if (swipedRef.current) {
-      swipedRef.current = false
+  useEffect(() => {
+    const stage = stageRef.current
+    let wheel = null
+
+    const handleWheel = (event) => {
+      if (event.ctrlKey) return
+      const unit = event.deltaMode === 1 ? 16 : event.deltaMode === 2 ? stage.clientWidth : 1
+      const dx = event.deltaX * unit
+      const dy = event.deltaY * unit
+      if (!dx && !dy) return
+
+      if (!wheel || event.timeStamp - wheel.lastAt >= WHEEL_IDLE_MS) {
+        wheel = { lastAt: event.timeStamp, x: 0, y: 0, axis: null, crossDelta: 0, flipped: false }
+      }
+      wheel.lastAt = event.timeStamp
+
+      if (wheel.axis === null) {
+        wheel.x += dx
+        wheel.y += dy
+        if (Math.max(Math.abs(wheel.x), Math.abs(wheel.y)) >= DRAG_SLOP) {
+          wheel.axis = Math.abs(wheel.x) > Math.abs(wheel.y) ? 'horizontal' : 'vertical'
+        }
+      } else {
+        const wasHorizontal = wheel.axis === 'horizontal'
+        const across = wasHorizontal ? dy : dx
+        const along = wasHorizontal ? dx : dy
+
+        // A clear turn starts a new gesture. Brief diagonal drift keeps the momentum lock.
+        wheel.crossDelta = Math.abs(across) >= WHEEL_AXIS_CHANGE_RATIO * Math.abs(along)
+          ? wheel.crossDelta + across
+          : 0
+        if (Math.abs(wheel.crossDelta) >= DRAG_SLOP) {
+          wheel.axis = wasHorizontal ? 'vertical' : 'horizontal'
+          wheel.x = wasHorizontal ? 0 : wheel.crossDelta
+          wheel.crossDelta = 0
+          wheel.flipped = false
+        } else if (wasHorizontal) {
+          wheel.x += dx
+        }
+      }
+      if (wheel.axis === 'vertical') return
+      if (wheel.axis === 'horizontal' || Math.abs(dx) > Math.abs(dy)) event.preventDefault()
+      if (wheel.axis === 'horizontal' && !wheel.flipped && Math.abs(wheel.x) >= SWIPE_DISTANCE) {
+        wheel.flipped = true
+        step(wheel.x > 0 ? 1 : -1)
+      }
+    }
+
+    stage.addEventListener('wheel', handleWheel, { passive: false })
+    return () => stage.removeEventListener('wheel', handleWheel)
+  }, [step])
+
+  const handlePointerDown = (event) => {
+    if (!event.isPrimary) {
+      if (event.pointerType === 'touch' && pointerRef.current) {
+        pointerRef.current = null
+        suppressClickRef.current = true
+      }
       return
     }
-    step(1)
+    if (event.button !== 0) return
+
+    suppressClickRef.current = false
+    const target = event.target.closest(SWIPE_TARGET)
+    if (!target) return
+    pointerRef.current = { id: event.pointerId, x: event.clientX, y: event.clientY }
+    target.setPointerCapture(event.pointerId)
   }
 
-  const handleTouchStart = (e) => {
-    if (e.touches.length !== 1) return
-    const t = e.touches[0]
-    touchStartRef.current = { x: t.clientX, y: t.clientY }
-    swipedRef.current = false
+  const handlePointerMove = (event) => {
+    const start = pointerRef.current
+    if (start?.id !== event.pointerId) return
+    if (Math.hypot(event.clientX - start.x, event.clientY - start.y) >= DRAG_SLOP) {
+      suppressClickRef.current = true
+    }
   }
 
-  const handleTouchEnd = (e) => {
-    if (!touchStartRef.current || e.changedTouches.length === 0) return
-    const t = e.changedTouches[0]
-    const dx = t.clientX - touchStartRef.current.x
-    const dy = t.clientY - touchStartRef.current.y
-    touchStartRef.current = null
-    if (Math.abs(dx) >= 36 && Math.abs(dx) > Math.abs(dy)) {
-      swipedRef.current = true
+  const handlePointerUp = (event) => {
+    const start = pointerRef.current
+    if (start?.id !== event.pointerId) return
+    pointerRef.current = null
+
+    const dx = event.clientX - start.x
+    const dy = event.clientY - start.y
+    if (Math.hypot(dx, dy) >= DRAG_SLOP) suppressClickRef.current = true
+    if (Math.abs(dx) >= SWIPE_DISTANCE && Math.abs(dx) > Math.abs(dy)) {
       step(dx < 0 ? 1 : -1)
     }
+  }
+
+  const cancelPointer = (event) => {
+    if (pointerRef.current?.id !== event.pointerId) return
+    pointerRef.current = null
+    suppressClickRef.current = true
+  }
+
+  const handleClickCapture = (event) => {
+    if (event.detail === 0 || !suppressClickRef.current) return
+    suppressClickRef.current = false
+    event.preventDefault()
+    event.stopPropagation()
   }
 
   const handleKeyDown = (e) => {
@@ -94,7 +176,16 @@ export default function HeroPhotoStack() {
 
   return (
     <figure className="hero-shot hero-stack in-3" onKeyDown={handleKeyDown}>
-      <div className="hero-stack-stage">
+      <div
+        ref={stageRef}
+        className="hero-stack-stage"
+        onPointerDown={handlePointerDown}
+        onPointerMove={handlePointerMove}
+        onPointerUp={handlePointerUp}
+        onPointerCancel={cancelPointer}
+        onLostPointerCapture={cancelPointer}
+        onClickCapture={handleClickCapture}
+      >
         {/* 后两张只露出微斜纸角，像书桌上随手叠着的作品照 */}
         <button
           type="button"
@@ -110,6 +201,7 @@ export default function HeroPhotoStack() {
             height="720"
             loading="eager"
             decoding="async"
+            draggable={false}
           />
           <span className="hero-stack-mat" />
         </button>
@@ -128,6 +220,7 @@ export default function HeroPhotoStack() {
             height="720"
             loading="eager"
             decoding="async"
+            draggable={false}
           />
           <span className="hero-stack-mat" />
         </button>
@@ -136,9 +229,7 @@ export default function HeroPhotoStack() {
           <button
             type="button"
             className="hero-photo-flip"
-            onClick={handlePhotoClick}
-            onTouchStart={handleTouchStart}
-            onTouchEnd={handleTouchEnd}
+            onClick={() => step(1)}
             aria-label={`当前第 ${index + 1} 张，共 ${photos.length} 张作品照：${current.caption}。点击或左右轻扫翻看下一张`}
           >
             <span
@@ -152,6 +243,7 @@ export default function HeroPhotoStack() {
                 alt={current.alt}
                 width="1280"
                 height="720"
+                draggable={false}
               />
             </span>
           </button>
