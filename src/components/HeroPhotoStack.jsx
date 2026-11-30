@@ -14,7 +14,15 @@ const WHEEL_REVERSE_DISTANCE = 52
 const SWIPE_TARGET = '.hero-photo-flip, .hero-stack-back, .hero-stack-mid'
 const REDUCED_MOTION = '(prefers-reduced-motion: reduce)'
 const CUT_DURATION_MS = 250
+const CUT_TURN = 0.56
+const CUT_OUT_EASE = 'cubic-bezier(0.35, 0.25, 0.50, 1)'
+const CUT_IN_EASE = 'cubic-bezier(0.22, 0.61, 0.36, 1)'
 const useCutEffect = typeof window === 'undefined' ? useEffect : useLayoutEffect
+
+function readCardStyle(card) {
+  const { transform, boxShadow, translate, zIndex } = getComputedStyle(card)
+  return { transform, boxShadow, x: parseFloat(translate) || 0, zIndex: Number(zIndex) }
+}
 
 const photos = [
   {
@@ -64,18 +72,26 @@ export default function HeroPhotoStack() {
   const step = useCallback((delta) => {
     const front = frontRef.current
     let motion = null
+    let previousPaper = null
     if (front?.animate && !window.matchMedia(REDUCED_MOTION).matches) {
       const direction = -delta
       const { left, right, width } = front.getBoundingClientRect()
       const available = direction < 0 ? left : document.documentElement.clientWidth - right
       const distance = Math.max(0, Math.min(width * 0.15, 60, available - 3))
-      const { transform, boxShadow, translate } = getComputedStyle(front)
-      motion = { travel: direction * distance, transform, boxShadow, startX: parseFloat(translate) || 0 }
+      motion = { travel: direction * distance, ...readCardStyle(front) }
+      if (outgoingRef.current) previousPaper = readCardStyle(outgoingRef.current)
     }
-    setStack(({ index }) => ({
-      index: (index + delta + photos.length) % photos.length,
-      cut: motion && { ...motion, from: index },
-    }))
+    setStack(({ index, cut: previousCut }) => {
+      const nextIndex = (index + delta + photos.length) % photos.length
+      return {
+        index: nextIndex,
+        cut: motion && {
+          ...motion,
+          from: index,
+          returning: previousCut?.from === nextIndex ? previousPaper : null,
+        },
+      }
+    })
   }, [])
 
   useCutEffect(() => {
@@ -88,16 +104,26 @@ export default function HeroPhotoStack() {
       return
     }
 
-    const options = { duration: CUT_DURATION_MS, easing: 'cubic-bezier(0.22, 0.61, 0.36, 1)', fill: 'both' }
+    const options = { duration: CUT_DURATION_MS, fill: 'both' }
+    const returningAbove = cut.returning?.zIndex > cut.zIndex
+    const departingLayer = returningAbove ? 3 : 4
+    const edge = `${cut.x + cut.travel}px 0`
+    // Keep both paper faces opaque. At the farthest point the old one passes under the new one.
     const departure = outgoingRef.current.animate([
-      { translate: `${cut.startX}px 0`, opacity: 1 },
-      { opacity: 1, offset: 0.78 },
-      { translate: `${cut.startX + cut.travel}px 0`, opacity: 0 },
+      { translate: `${cut.x}px 0`, zIndex: departingLayer, easing: CUT_OUT_EASE },
+      { translate: edge, zIndex: departingLayer, offset: CUT_TURN },
+      { translate: edge, zIndex: 2, offset: CUT_TURN, easing: CUT_IN_EASE },
+      { translate: '0px 0', zIndex: 2 },
     ], options)
-    const arrival = frontRef.current.animate([
+    // A quick reversal starts the returning card where it was drawn in the previous cut.
+    const arrivingLayer = returningAbove ? 4 : 3
+    const arrival = frontRef.current.animate(cut.returning ? [
+      { translate: `${cut.returning.x}px 0`, transform: cut.returning.transform, zIndex: arrivingLayer },
+      { translate: '0px 0', transform: cut.transform, zIndex: arrivingLayer },
+    ] : [
       { translate: `${-cut.travel * 0.24}px 0` },
       { translate: '0px 0' },
-    ], options)
+    ], { ...options, easing: CUT_IN_EASE })
 
     const handleMotionChange = (event) => {
       if (event.matches) clearCut()
