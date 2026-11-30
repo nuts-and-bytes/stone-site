@@ -114,8 +114,8 @@ export default function HeroPhotoStack() {
           wheel.x += dx
         }
       }
-      if (wheel.axis === 'vertical') return
-      if (wheel.axis === 'horizontal' || Math.abs(dx) > Math.abs(dy)) event.preventDefault()
+      if (wheel.axis === 'vertical' || Math.abs(dx) <= Math.abs(dy)) return
+      event.preventDefault()
       if (wheel.axis !== 'horizontal') return
 
       if (wheel.direction) {
