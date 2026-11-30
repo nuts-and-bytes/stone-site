@@ -562,7 +562,8 @@ body::after {
   border: none; background: #fff; padding: 12px 12px 0;
   box-shadow: 0 1px 0 var(--hairline), 0 28px 56px -28px rgba(28, 25, 23, 0.45);
 }
-.hero-shot figcaption {
+.hero-shot figcaption,
+.hero-stack-outgoing > .hero-stack-caption {
   background: #fff; margin-top: 0; padding: 12px 14px 16px;
   font-family: var(--display-en); font-style: italic; font-size: 1rem;
   letter-spacing: 0; color: var(--ink-2);
@@ -1752,6 +1753,13 @@ body::after {
   transform: rotate(-1.2deg);
   transition: transform 0.42s var(--ease), box-shadow 0.42s var(--ease);
 }
+.hero-stack-outgoing {
+  position: absolute;
+  top: 0;
+  left: 0;
+  z-index: 4;
+  pointer-events: none;
+}
 .hero-stack-front:hover,
 .hero-stack-front:focus-within {
   transform: rotate(-0.3deg);
@@ -1773,32 +1781,6 @@ body::after {
   overflow: hidden;
   background: var(--paper-deep);
 }
-.hero-photo-frame.is-entering-next {
-  animation: hero-photo-next 0.36s var(--ease);
-}
-.hero-photo-frame.is-entering-prev {
-  animation: hero-photo-prev 0.36s var(--ease);
-}
-@keyframes hero-photo-next {
-  from {
-    opacity: 0.35;
-    transform: translateX(14px) scale(0.985);
-  }
-  to {
-    opacity: 1;
-    transform: none;
-  }
-}
-@keyframes hero-photo-prev {
-  from {
-    opacity: 0.35;
-    transform: translateX(-14px) scale(0.985);
-  }
-  to {
-    opacity: 1;
-    transform: none;
-  }
-}
 .hero-stack-caption {
   display: flex;
   align-items: center;
@@ -1809,7 +1791,7 @@ body::after {
   padding: 4px 2px 6px;
   box-shadow: none;
 }
-.hero-caption-link {
+.hero-stack-title {
   display: inline-flex;
   align-items: center;
   min-width: 0;
@@ -1822,7 +1804,7 @@ body::after {
   white-space: nowrap;
   transition: color 0.25s var(--ease);
 }
-.hero-caption-link span:first-child {
+.hero-stack-title span:first-child {
   border-bottom: 1px solid var(--hairline);
   padding-bottom: 1px;
   transition: border-color 0.25s var(--ease);
@@ -1840,7 +1822,7 @@ body::after {
   outline-offset: 3px;
   border-radius: 4px;
 }
-.hero-flip-btn {
+.hero-stack-turn {
   display: inline-flex;
   align-items: center;
   gap: 6px;
@@ -1861,7 +1843,7 @@ body::after {
   outline: 2px solid var(--accent);
   outline-offset: 2px;
 }
-.hero-flip-count {
+.hero-stack-count {
   font-family: var(--mono);
   font-size: 0.75rem;
   color: var(--ink-3);
@@ -1871,7 +1853,7 @@ body::after {
 }
 
 @media (max-width: 900px) {
-  .hero-caption-link {
+  .hero-stack-title {
     display: block;
     align-content: center;
     white-space: normal;
@@ -1900,7 +1882,7 @@ body::after {
   .hero-stack-back {
     transform: rotate(-2.8deg) translate(-6px, 9px);
   }
-  .hero-caption-link {
+  .hero-stack-title {
     font-size: 0.875rem;
   }
 }
@@ -1913,8 +1895,8 @@ body::after {
     gap: 4px;
     padding: 2px 2px 4px;
   }
-  .hero-caption-link { font-size: 0.8125rem; }
-  .hero-flip-btn {
+  .hero-stack-title { font-size: 0.8125rem; }
+  .hero-stack-turn {
     align-self: flex-end;
     padding-inline: 4px;
     white-space: nowrap;
@@ -1928,10 +1910,6 @@ body::after {
   .hero-caption-link,
   .hero-flip-btn {
     transition: none;
-  }
-  .hero-photo-frame.is-entering-next,
-  .hero-photo-frame.is-entering-prev {
-    animation: none;
   }
   .hero-stack-stage:hover .hero-stack-mid {
     transform: rotate(2.5deg) translate(10px, 6px);
