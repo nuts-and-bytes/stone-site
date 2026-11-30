@@ -7,6 +7,8 @@ const SWIPE_DISTANCE = 36
 const WHEEL_IDLE_MS = 220
 const WHEEL_AXIS_CHANGE_RATIO = 2
 const SWIPE_TARGET = '.hero-photo-flip, .hero-stack-back, .hero-stack-mid'
+const MOTION_QUERY = '(prefers-reduced-motion: reduce)'
+const CUT_DURATION_MS = 240
 
 const photos = [
   {
@@ -44,22 +46,59 @@ const photos = [
 ]
 
 export default function HeroPhotoStack() {
-  const [index, setIndex] = useState(0)
-  const [direction, setDirection] = useState(1)
-  const [flipCount, setFlipCount] = useState(0)
+  const [{ index, cut }, setStack] = useState({ index: 0, cut: null })
   const stageRef = useRef(null)
+  const frontRef = useRef(null)
+  const outgoingRef = useRef(null)
   const pointerRef = useRef(null)
   const suppressClickRef = useRef(false)
 
   const current = photos[index]
   const nextPhoto = photos[(index + 1) % photos.length]
   const backPhoto = photos[(index - 1 + photos.length) % photos.length]
+  const outgoing = cut && photos[cut.from]
 
   const step = useCallback((delta) => {
-    setDirection(delta >= 0 ? 1 : -1)
-    setIndex((prev) => (prev + delta + photos.length) % photos.length)
-    setFlipCount((c) => c + 1)
+    const animate = frontRef.current?.animate && !window.matchMedia(MOTION_QUERY).matches
+    setStack((previous) => ({
+      index: (previous.index + delta + photos.length) % photos.length,
+      cut: animate ? { from: previous.index, delta } : null,
+    }))
   }, [])
+
+  useEffect(() => {
+    if (!cut) return
+    const finishCut = () => setStack((previous) => previous.cut === cut ? { ...previous, cut: null } : previous)
+    const motion = window.matchMedia(MOTION_QUERY)
+    if (motion.matches) {
+      finishCut()
+      return
+    }
+
+    const direction = -cut.delta
+    const options = { duration: CUT_DURATION_MS, easing: 'cubic-bezier(0.22, 1, 0.36, 1)', fill: 'both' }
+    const departure = outgoingRef.current.animate([
+      { translate: '0 0', rotate: '0deg', opacity: 1 },
+      { opacity: 1, offset: 0.92 },
+      { translate: `${direction * 56}% -8px`, rotate: `${direction * 7}deg`, opacity: 0 },
+    ], options)
+    const arrival = frontRef.current.animate([
+      { translate: `${-direction * 7}% 8px`, rotate: `${-direction * 3}deg`, scale: 0.96 },
+      { translate: '0 0', rotate: '0deg', scale: 1 },
+    ], options)
+
+    const handleMotionChange = () => {
+      if (motion.matches) finishCut()
+    }
+    departure.onfinish = finishCut
+    motion.addEventListener('change', handleMotionChange)
+    return () => {
+      motion.removeEventListener('change', handleMotionChange)
+      departure.onfinish = null
+      departure.cancel()
+      arrival.cancel()
+    }
+  }, [cut])
 
   useEffect(() => {
     const stage = stageRef.current
@@ -225,21 +264,16 @@ export default function HeroPhotoStack() {
           <span className="hero-stack-mat" />
         </button>
 
-        <div className="hero-stack-card hero-stack-front">
+        <div ref={frontRef} className="hero-stack-card hero-stack-front">
           <button
             type="button"
             className="hero-photo-flip"
             onClick={() => step(1)}
             aria-label={`当前第 ${index + 1} 张，共 ${photos.length} 张作品照：${current.caption}。点击或左右轻扫翻看下一张`}
           >
-            <span
-              key={`${current.id}-${flipCount}`}
-              className={`hero-photo-frame${flipCount > 0 ? (direction > 0 ? ' is-entering-next' : ' is-entering-prev') : ''}`}
-            >
+            <span className="hero-photo-frame">
               <img
                 src={current.src}
-                srcSet={current.srcSet}
-                sizes="(max-width: 900px) 92vw, 440px"
                 alt={current.alt}
                 width="1280"
                 height="720"
@@ -250,26 +284,42 @@ export default function HeroPhotoStack() {
 
           <figcaption className="hero-stack-caption">
             <a
-              className="hero-caption-link"
+              className="hero-stack-title hero-caption-link"
               href={current.href}
               target="_blank"
               rel="noopener noreferrer"
               aria-label={current.linkLabel}
             >
-              <span>{current.caption}</span>
-              <span aria-hidden="true"> ↗</span>
+              <span><span className="hero-stack-title-text">{current.caption}</span><span aria-hidden="true"> ↗</span></span>
             </a>
             <button
               type="button"
-              className="hero-flip-btn"
+              className="hero-stack-turn hero-flip-btn"
               onClick={() => step(1)}
               aria-label={`翻看下一张作品照（当前第 ${index + 1} 张，共 ${photos.length} 张）`}
             >
-              <span className="hero-flip-count">{index + 1}/{photos.length}</span>
+              <span className="hero-stack-count hero-flip-count">{index + 1}/{photos.length}</span>
               <span className="hero-flip-label">翻一张</span>
             </button>
           </figcaption>
         </div>
+
+        {outgoing && (
+          <div key={outgoing.id} ref={outgoingRef} className="hero-stack-card hero-stack-outgoing" aria-hidden="true">
+            <span className="hero-photo-frame">
+              <img src={outgoing.src} alt="" width="1280" height="720" draggable={false} />
+            </span>
+            <div className="hero-stack-caption">
+              <span className="hero-stack-title">
+                <span><span className="hero-stack-title-text">{outgoing.caption}</span><span> ↗</span></span>
+              </span>
+              <span className="hero-stack-turn">
+                <span className="hero-stack-count">{cut.from + 1}/{photos.length}</span>
+                <span>翻一张</span>
+              </span>
+            </div>
+          </div>
+        )}
       </div>
 
       <p className="sr-only" aria-live="polite">
