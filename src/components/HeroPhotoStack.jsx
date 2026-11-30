@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { ghUrl } from '../config'
 
 const BASE = import.meta.env.BASE_URL
@@ -12,10 +12,20 @@ const WHEEL_AXIS_CHANGE_RATIO = 2
 const WHEEL_REVERSE_PULSE = 16
 const WHEEL_REVERSE_DISTANCE = 52
 const SWIPE_TARGET = '.hero-photo-flip, .hero-stack-back, .hero-stack-mid'
+const REDUCED_MOTION = '(prefers-reduced-motion: reduce)'
+const CUT_DURATION_MS = 250
+const CUT_TURN = 0.56
+const CUT_OUT_EASE = 'cubic-bezier(0.35, 0.25, 0.50, 1)'
+const CUT_IN_EASE = 'cubic-bezier(0.22, 0.61, 0.36, 1)'
+const useCutEffect = typeof window === 'undefined' ? useEffect : useLayoutEffect
+
+function readCardStyle(card) {
+  const { transform, boxShadow, translate, zIndex } = getComputedStyle(card)
+  return { transform, boxShadow, x: parseFloat(translate) || 0, zIndex: Number(zIndex) }
+}
 
 const photos = [
   {
-    id: 'health',
     src: `${BASE}shots/health-heystone.webp`,
     alt: '懂点健康网站首页：用图解、动画和证据真正懂点健康',
     caption: '懂点健康 · 用图解与证据懂点健康',
@@ -23,7 +33,6 @@ const photos = [
     linkLabel: '打开懂点健康，体验谣言法庭与身体百科',
   },
   {
-    id: 'youdang',
     src: `${BASE}shots/youdang.png`,
     alt: '游荡集网站预览：海浪背景与播客精读主题',
     caption: '游荡集 · 把播客读成一本书',
@@ -31,7 +40,6 @@ const photos = [
     linkLabel: '打开游荡集，阅读播客精读',
   },
   {
-    id: 'quest',
     src: `${BASE}media/quest-island-poster.jpg`,
     alt: 'Product Quest 星火岛的游戏实景',
     caption: 'Product Quest · 星火岛实景',
@@ -39,7 +47,6 @@ const photos = [
     linkLabel: '新窗口打开 Product Quest 星火岛',
   },
   {
-    id: 'research',
     src: `${BASE}shots/research-edition.webp`,
     alt: 'Research Edition 首页：AI 产业长文与报告',
     caption: 'Research Edition · 深度阅读室',
@@ -49,10 +56,10 @@ const photos = [
 ]
 
 export default function HeroPhotoStack() {
-  const [index, setIndex] = useState(0)
-  const [direction, setDirection] = useState(1)
-  const [flipCount, setFlipCount] = useState(0)
+  const [{ index, cut }, setStack] = useState({ index: 0, cut: null })
   const stageRef = useRef(null)
+  const frontRef = useRef(null)
+  const outgoingRef = useRef(null)
   const pointerRef = useRef(null)
   const touchStartRef = useRef(null)
   const suppressClickRef = useRef(false)
@@ -60,12 +67,76 @@ export default function HeroPhotoStack() {
   const current = photos[index]
   const nextPhoto = photos[(index + 1) % photos.length]
   const backPhoto = photos[(index - 1 + photos.length) % photos.length]
+  const outgoing = cut && photos[cut.from]
 
   const step = useCallback((delta) => {
-    setDirection(delta >= 0 ? 1 : -1)
-    setIndex((prev) => (prev + delta + photos.length) % photos.length)
-    setFlipCount((c) => c + 1)
+    const front = frontRef.current
+    let motion = null
+    let previousPaper = null
+    if (front?.animate && !window.matchMedia(REDUCED_MOTION).matches) {
+      const direction = -delta
+      const { left, right, width } = front.getBoundingClientRect()
+      const available = direction < 0 ? left : document.documentElement.clientWidth - right
+      const distance = Math.max(0, Math.min(width * 0.15, 60, available - 3))
+      motion = { travel: direction * distance, ...readCardStyle(front) }
+      if (outgoingRef.current) previousPaper = readCardStyle(outgoingRef.current)
+    }
+    setStack(({ index, cut: previousCut }) => {
+      const nextIndex = (index + delta + photos.length) % photos.length
+      return {
+        index: nextIndex,
+        cut: motion && {
+          ...motion,
+          from: index,
+          returning: previousCut?.from === nextIndex ? previousPaper : null,
+        },
+      }
+    })
   }, [])
+
+  useCutEffect(() => {
+    if (!cut) return
+
+    const motion = window.matchMedia(REDUCED_MOTION)
+    const clearCut = () => setStack((current) => current.cut === cut ? { ...current, cut: null } : current)
+    if (motion.matches) {
+      clearCut()
+      return
+    }
+
+    const options = { duration: CUT_DURATION_MS, fill: 'both' }
+    const returningAbove = cut.returning?.zIndex > cut.zIndex
+    const departingLayer = returningAbove ? 3 : 4
+    const edge = `${cut.x + cut.travel}px 0`
+    // Keep both paper faces opaque. At the farthest point the old one passes under the new one.
+    const departure = outgoingRef.current.animate([
+      { translate: `${cut.x}px 0`, zIndex: departingLayer, easing: CUT_OUT_EASE },
+      { translate: edge, zIndex: departingLayer, offset: CUT_TURN },
+      { translate: edge, zIndex: 2, offset: CUT_TURN, easing: CUT_IN_EASE },
+      { translate: '0px 0', zIndex: 2 },
+    ], options)
+    // A quick reversal starts the returning card where it was drawn in the previous cut.
+    const arrivingLayer = returningAbove ? 4 : 3
+    const arrival = frontRef.current.animate(cut.returning ? [
+      { translate: `${cut.returning.x}px 0`, transform: cut.returning.transform, zIndex: arrivingLayer },
+      { translate: '0px 0', transform: cut.transform, zIndex: arrivingLayer },
+    ] : [
+      { translate: `${-cut.travel * 0.24}px 0` },
+      { translate: '0px 0' },
+    ], { ...options, easing: CUT_IN_EASE })
+
+    const handleMotionChange = (event) => {
+      if (event.matches) clearCut()
+    }
+    departure.onfinish = clearCut
+    motion.addEventListener('change', handleMotionChange)
+    return () => {
+      motion.removeEventListener('change', handleMotionChange)
+      departure.onfinish = null
+      departure.cancel()
+      arrival.cancel()
+    }
+  }, [cut])
 
   useEffect(() => {
     const stage = stageRef.current
@@ -295,17 +366,14 @@ export default function HeroPhotoStack() {
           <span className="hero-stack-mat" />
         </button>
 
-        <div className="hero-stack-card hero-stack-front">
+        <div ref={frontRef} className="hero-stack-card hero-stack-front">
           <button
             type="button"
             className="hero-photo-flip"
             onClick={() => step(1)}
             aria-label={`当前第 ${index + 1} 张，共 ${photos.length} 张作品照：${current.caption}。点击或左右轻扫翻看下一张`}
           >
-            <span
-              key={`${current.id}-${flipCount}`}
-              className={`hero-photo-frame${flipCount > 0 ? (direction > 0 ? ' is-entering-next' : ' is-entering-prev') : ''}`}
-            >
+            <span className="hero-photo-frame">
               <img
                 src={current.src}
                 alt={current.alt}
@@ -318,7 +386,7 @@ export default function HeroPhotoStack() {
 
           <figcaption className="hero-stack-caption">
             <a
-              className="hero-caption-link"
+              className="hero-stack-title hero-caption-link"
               href={current.href}
               target="_blank"
               rel="noopener noreferrer"
@@ -329,15 +397,38 @@ export default function HeroPhotoStack() {
             </a>
             <button
               type="button"
-              className="hero-flip-btn"
+              className="hero-stack-turn hero-flip-btn"
               onClick={() => step(1)}
               aria-label={`翻看下一张作品照（当前第 ${index + 1} 张，共 ${photos.length} 张）`}
             >
-              <span className="hero-flip-count">{index + 1}/{photos.length}</span>
+              <span className="hero-stack-count hero-flip-count">{index + 1}/{photos.length}</span>
               <span className="hero-flip-label">翻一张</span>
             </button>
           </figcaption>
         </div>
+
+        {outgoing && (
+          <div
+            ref={outgoingRef}
+            className="hero-stack-card hero-stack-outgoing"
+            style={{ transform: cut.transform, boxShadow: cut.boxShadow }}
+            aria-hidden="true"
+          >
+            <span className="hero-photo-frame">
+              <img src={outgoing.src} alt="" width="1280" height="720" draggable={false} />
+            </span>
+            <div className="hero-stack-caption">
+              <span className="hero-stack-title">
+                <span>{outgoing.caption}</span>
+                <span> ↗</span>
+              </span>
+              <span className="hero-stack-turn">
+                <span className="hero-stack-count">{cut.from + 1}/{photos.length}</span>
+                <span>翻一张</span>
+              </span>
+            </div>
+          </div>
+        )}
       </div>
 
       <p className="sr-only" aria-live="polite">
