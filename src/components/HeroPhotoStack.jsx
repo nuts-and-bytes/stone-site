@@ -6,11 +6,12 @@ const DRAG_SLOP = 8
 const SWIPE_DISTANCE = 36
 const WHEEL_IDLE_MS = 220
 const WHEEL_REPEAT_GAP_MS = 140
+const WHEEL_REPEAT_WINDOW_MS = 180
+const WHEEL_REPEAT_JITTER = 3
 const WHEEL_AXIS_CHANGE_RATIO = 2
 const WHEEL_REVERSE_PULSE = 16
 const WHEEL_REVERSE_DISTANCE = 52
 const SWIPE_TARGET = '.hero-photo-flip, .hero-stack-back, .hero-stack-mid'
-const PHOTO_SIZES = '(max-width: 900px) 92vw, 440px'
 
 const photos = [
   {
@@ -31,8 +32,7 @@ const photos = [
   },
   {
     id: 'quest',
-    src: `${BASE}shots/quest-960.webp`,
-    srcSet: `${BASE}shots/quest-960.webp 960w, ${BASE}shots/quest-1920.webp 1920w`,
+    src: `${BASE}media/quest-island-poster.jpg`,
     alt: 'Product Quest 星火岛的游戏实景',
     caption: 'Product Quest · 星火岛实景',
     href: ghUrl('Product-quest/'),
@@ -79,12 +79,36 @@ export default function HeroPhotoStack() {
       if (!dx && !dy) return
 
       const gap = wheel ? event.timeStamp - wheel.lastAt : Infinity
-      // Another strong pulse after a pause is distinct from a fading momentum tail.
-      const repeatedSwipe = gap >= WHEEL_REPEAT_GAP_MS && wheel?.axis === 'horizontal'
+      const repeatGap = gap >= WHEEL_REPEAT_GAP_MS
+      const sameDirection = wheel?.axis === 'horizontal'
         && dx * wheel.direction > 0
-        && Math.abs(dx) >= Math.max(SWIPE_DISTANCE, Math.abs(wheel.lastDx), WHEEL_AXIS_CHANGE_RATIO * Math.abs(dy))
+        && Math.abs(dx) >= WHEEL_AXIS_CHANGE_RATIO * Math.abs(dy)
+      const repeatedSwipe = repeatGap && sameDirection
+        && Math.abs(dx) >= Math.max(SWIPE_DISTANCE, Math.abs(wheel.lastDx))
       if (gap >= WHEEL_IDLE_MS || repeatedSwipe) {
-        wheel = { x: 0, y: 0, axis: null, crossDelta: 0, direction: 0, reverse: 0 }
+        wheel = { x: 0, y: 0, axis: null, crossDelta: 0, direction: 0, reverse: 0, repeat: null }
+      } else if (repeatGap) {
+        // Save the first small pulse until growing input distinguishes it from momentum.
+        wheel.repeat = sameDirection ? { x: dx, startedAt: event.timeStamp, firstMagnitude: Math.abs(dx), grew: false } : null
+      } else if (wheel.repeat) {
+        const repeat = wheel.repeat
+        const magnitude = Math.abs(dx)
+        const expired = event.timeStamp - repeat.startedAt >= WHEEL_REPEAT_WINDOW_MS
+        const fading = magnitude < Math.abs(wheel.lastDx) - WHEEL_REPEAT_JITTER
+        if (!sameDirection || expired || fading) {
+          wheel.repeat = null
+        } else {
+          repeat.grew ||= magnitude > repeat.firstMagnitude + WHEEL_REPEAT_JITTER
+          if (repeat.grew && Math.abs(repeat.x + dx) >= SWIPE_DISTANCE) {
+            // The horizontal path below adds the current pulse once.
+            wheel.x = repeat.x
+            wheel.direction = 0
+            wheel.reverse = 0
+            wheel.repeat = null
+          } else {
+            repeat.x += dx
+          }
+        }
       }
       wheel.lastAt = event.timeStamp
       wheel.lastDx = dx
@@ -242,8 +266,6 @@ export default function HeroPhotoStack() {
         >
           <img
             src={backPhoto.src}
-            srcSet={backPhoto.srcSet}
-            sizes={PHOTO_SIZES}
             alt=""
             width="1280"
             height="720"
@@ -263,8 +285,6 @@ export default function HeroPhotoStack() {
         >
           <img
             src={nextPhoto.src}
-            srcSet={nextPhoto.srcSet}
-            sizes={PHOTO_SIZES}
             alt=""
             width="1280"
             height="720"
@@ -288,8 +308,6 @@ export default function HeroPhotoStack() {
             >
               <img
                 src={current.src}
-                srcSet={current.srcSet}
-                sizes={PHOTO_SIZES}
                 alt={current.alt}
                 width="1280"
                 height="720"
