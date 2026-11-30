@@ -1687,8 +1687,6 @@ body::after {
 
 /* ═══ 首屏作品照叠放翻看 ═══ */
 .hero-shot.hero-stack {
-  width: min(100%, 296px);
-  margin-inline-start: auto;
   transform: none;
   padding: 6px 10px 14px 8px;
 }
@@ -1775,13 +1773,6 @@ body::after {
   overflow: hidden;
   background: var(--paper-deep);
 }
-.hero-photo-frame img {
-  translate: var(--hero-photo-drag-x, 0px);
-  transition: translate 0.16s var(--ease);
-}
-.hero-photo-frame img.is-following {
-  transition: none;
-}
 .hero-photo-frame.is-entering-next {
   animation: hero-photo-next 0.36s var(--ease);
 }
@@ -1812,7 +1803,7 @@ body::after {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 5px;
+  gap: 8px;
   background: #ffffff;
   margin-top: 0;
   padding: 4px 2px 6px;
@@ -1825,14 +1816,13 @@ body::after {
   min-height: 44px;
   font-family: var(--serif);
   font-style: normal;
-  font-size: 0.84375rem;
-  line-height: 1.35;
+  font-size: 0.9063rem;
   color: var(--ink);
   letter-spacing: 0.01em;
-  overflow-wrap: anywhere;
+  white-space: nowrap;
   transition: color 0.25s var(--ease);
 }
-.hero-stack-title-text {
+.hero-caption-link span:first-child {
   border-bottom: 1px solid var(--hairline);
   padding-bottom: 1px;
   transition: border-color 0.25s var(--ease);
@@ -1841,8 +1831,8 @@ body::after {
 .hero-caption-link:focus-visible {
   color: var(--accent);
 }
-.hero-caption-link:hover .hero-stack-title-text,
-.hero-caption-link:focus-visible .hero-stack-title-text {
+.hero-caption-link:hover span:first-child,
+.hero-caption-link:focus-visible span:first-child {
   border-color: var(--accent);
 }
 .hero-caption-link:focus-visible {
@@ -1853,16 +1843,14 @@ body::after {
 .hero-flip-btn {
   display: inline-flex;
   align-items: center;
-  gap: 4px;
+  gap: 6px;
   min-height: 44px;
-  min-width: 44px;
-  padding: 0 4px;
+  padding: 0 8px;
   flex-shrink: 0;
   border-radius: 6px;
   color: var(--ink-2);
   font-family: var(--sans);
   font-size: 0.8125rem;
-  white-space: nowrap;
   transition: color 0.2s var(--ease), background-color 0.2s var(--ease);
 }
 .hero-flip-btn:hover {
@@ -1880,12 +1868,6 @@ body::after {
 }
 .hero-flip-btn:hover .hero-flip-count {
   color: var(--accent);
-}
-
-@media (max-width: 900px) {
-  .hero-shot.hero-stack {
-    width: min(100%, 64vw, 280px);
-  }
 }
 
 @media (max-width: 640px) {
@@ -1908,6 +1890,9 @@ body::after {
   .hero-stack-back {
     transform: rotate(-2.8deg) translate(-6px, 9px);
   }
+  .hero-caption-link {
+    font-size: 0.875rem;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -1921,10 +1906,6 @@ body::after {
   .hero-photo-frame.is-entering-next,
   .hero-photo-frame.is-entering-prev {
     animation: none;
-  }
-  .hero-photo-frame img {
-    translate: none;
-    transition: none;
   }
   .hero-stack-stage:hover .hero-stack-mid {
     transform: rotate(2.5deg) translate(10px, 6px);

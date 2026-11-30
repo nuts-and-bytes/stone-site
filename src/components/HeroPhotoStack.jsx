@@ -5,10 +5,12 @@ const BASE = import.meta.env.BASE_URL
 const DRAG_SLOP = 8
 const SWIPE_DISTANCE = 36
 const WHEEL_IDLE_MS = 220
+const WHEEL_REPEAT_GAP_MS = 140
 const WHEEL_AXIS_CHANGE_RATIO = 2
 const WHEEL_REVERSE_PULSE = 16
 const WHEEL_REVERSE_DISTANCE = 52
 const SWIPE_TARGET = '.hero-photo-flip, .hero-stack-back, .hero-stack-mid'
+const PHOTO_SIZES = '(max-width: 900px) 92vw, 440px'
 
 const photos = [
   {
@@ -29,7 +31,8 @@ const photos = [
   },
   {
     id: 'quest',
-    src: `${BASE}media/quest-island-poster.jpg`,
+    src: `${BASE}shots/quest-960.webp`,
+    srcSet: `${BASE}shots/quest-960.webp 960w, ${BASE}shots/quest-1920.webp 1920w`,
     alt: 'Product Quest 星火岛的游戏实景',
     caption: 'Product Quest · 星火岛实景',
     href: ghUrl('Product-quest/'),
@@ -50,8 +53,8 @@ export default function HeroPhotoStack() {
   const [direction, setDirection] = useState(1)
   const [flipCount, setFlipCount] = useState(0)
   const stageRef = useRef(null)
-  const photoRef = useRef(null)
   const pointerRef = useRef(null)
+  const touchStartRef = useRef(null)
   const suppressClickRef = useRef(false)
 
   const current = photos[index]
@@ -75,10 +78,16 @@ export default function HeroPhotoStack() {
       const dy = event.deltaY * unit
       if (!dx && !dy) return
 
-      if (!wheel || event.timeStamp - wheel.lastAt >= WHEEL_IDLE_MS) {
-        wheel = { lastAt: event.timeStamp, x: 0, y: 0, axis: null, crossDelta: 0, direction: 0, reverse: 0 }
+      const gap = wheel ? event.timeStamp - wheel.lastAt : Infinity
+      // Another strong pulse after a pause is distinct from a fading momentum tail.
+      const repeatedSwipe = gap >= WHEEL_REPEAT_GAP_MS && wheel?.axis === 'horizontal'
+        && dx * wheel.direction > 0
+        && Math.abs(dx) >= Math.max(SWIPE_DISTANCE, Math.abs(wheel.lastDx), WHEEL_AXIS_CHANGE_RATIO * Math.abs(dy))
+      if (gap >= WHEEL_IDLE_MS || repeatedSwipe) {
+        wheel = { x: 0, y: 0, axis: null, crossDelta: 0, direction: 0, reverse: 0 }
       }
       wheel.lastAt = event.timeStamp
+      wheel.lastDx = dx
 
       if (wheel.axis === null) {
         wheel.x += dx
@@ -128,49 +137,30 @@ export default function HeroPhotoStack() {
     return () => stage.removeEventListener('wheel', handleWheel)
   }, [step])
 
-  const releasePointer = () => {
-    const photo = pointerRef.current?.photo
-    pointerRef.current = null
-    photo?.classList.remove('is-following')
-    photo?.style.removeProperty('--hero-photo-drag-x')
-  }
-
   const handlePointerDown = (event) => {
-    if (!event.isPrimary) {
-      if (event.pointerType === 'touch' && pointerRef.current) {
-        releasePointer()
-        suppressClickRef.current = true
-      }
-      return
-    }
-    if (event.button !== 0) return
+    if (event.pointerType === 'touch' || !event.isPrimary || event.button !== 0) return
 
     suppressClickRef.current = false
     const target = event.target.closest(SWIPE_TARGET)
     if (!target) return
-    pointerRef.current = { id: event.pointerId, x: event.clientX, y: event.clientY, photo: photoRef.current, axis: null }
+    pointerRef.current = { id: event.pointerId, x: event.clientX, y: event.clientY, axis: null }
     target.setPointerCapture(event.pointerId)
   }
 
   const handlePointerMove = (event) => {
     const start = pointerRef.current
-    if (start?.id !== event.pointerId) return
+    if (start?.id !== event.pointerId || start.axis !== null) return
     const dx = event.clientX - start.x
     const dy = event.clientY - start.y
-    if (Math.hypot(dx, dy) < DRAG_SLOP && start.axis === null) return
+    if (Math.hypot(dx, dy) < DRAG_SLOP) return
     suppressClickRef.current = true
-    start.axis ??= Math.abs(dx) > Math.abs(dy) ? 'horizontal' : 'vertical'
-    if (start.axis !== 'horizontal' || !start.photo) return
-
-    const distance = Math.min(14, Math.max(0, Math.abs(dx) - DRAG_SLOP) * 0.24)
-    start.photo.classList.add('is-following')
-    start.photo.style.setProperty('--hero-photo-drag-x', `${Math.sign(dx) * distance}px`)
+    start.axis = Math.abs(dx) > Math.abs(dy) ? 'horizontal' : 'vertical'
   }
 
   const handlePointerUp = (event) => {
     const start = pointerRef.current
     if (start?.id !== event.pointerId) return
-    releasePointer()
+    pointerRef.current = null
 
     const dx = event.clientX - start.x
     const dy = event.clientY - start.y
@@ -182,8 +172,32 @@ export default function HeroPhotoStack() {
 
   const cancelPointer = (event) => {
     if (pointerRef.current?.id !== event.pointerId) return
-    releasePointer()
+    pointerRef.current = null
     suppressClickRef.current = true
+  }
+
+  const handleTouchStart = (event) => {
+    if (event.touches.length !== 1) {
+      touchStartRef.current = null
+      suppressClickRef.current = true
+      return
+    }
+    suppressClickRef.current = false
+    if (!event.target.closest(SWIPE_TARGET)) return
+    const { identifier, clientX, clientY } = event.touches[0]
+    touchStartRef.current = { identifier, x: clientX, y: clientY }
+  }
+
+  const handleTouchEnd = (event) => {
+    const start = touchStartRef.current
+    touchStartRef.current = null
+    if (!start) return
+    const touch = Array.from(event.changedTouches).find(({ identifier }) => identifier === start.identifier)
+    if (!touch) return
+    const dx = touch.clientX - start.x
+    const dy = touch.clientY - start.y
+    if (Math.hypot(dx, dy) >= DRAG_SLOP) suppressClickRef.current = true
+    if (Math.abs(dx) >= SWIPE_DISTANCE && Math.abs(dx) > Math.abs(dy)) step(dx < 0 ? 1 : -1)
   }
 
   const handleClickCapture = (event) => {
@@ -213,6 +227,9 @@ export default function HeroPhotoStack() {
         onPointerUp={handlePointerUp}
         onPointerCancel={cancelPointer}
         onLostPointerCapture={cancelPointer}
+        onTouchStart={handleTouchStart}
+        onTouchEnd={handleTouchEnd}
+        onTouchCancel={() => { touchStartRef.current = null }}
         onClickCapture={handleClickCapture}
       >
         {/* 后两张只露出微斜纸角，像书桌上随手叠着的作品照 */}
@@ -225,6 +242,8 @@ export default function HeroPhotoStack() {
         >
           <img
             src={backPhoto.src}
+            srcSet={backPhoto.srcSet}
+            sizes={PHOTO_SIZES}
             alt=""
             width="1280"
             height="720"
@@ -244,6 +263,8 @@ export default function HeroPhotoStack() {
         >
           <img
             src={nextPhoto.src}
+            srcSet={nextPhoto.srcSet}
+            sizes={PHOTO_SIZES}
             alt=""
             width="1280"
             height="720"
@@ -266,10 +287,9 @@ export default function HeroPhotoStack() {
               className={`hero-photo-frame${flipCount > 0 ? (direction > 0 ? ' is-entering-next' : ' is-entering-prev') : ''}`}
             >
               <img
-                ref={photoRef}
                 src={current.src}
                 srcSet={current.srcSet}
-                sizes="(max-width: 900px) 92vw, 440px"
+                sizes={PHOTO_SIZES}
                 alt={current.alt}
                 width="1280"
                 height="720"
@@ -286,7 +306,8 @@ export default function HeroPhotoStack() {
               rel="noopener noreferrer"
               aria-label={current.linkLabel}
             >
-              <span><span className="hero-stack-title-text">{current.caption}</span><span aria-hidden="true"> ↗</span></span>
+              <span>{current.caption}</span>
+              <span aria-hidden="true"> ↗</span>
             </a>
             <button
               type="button"
