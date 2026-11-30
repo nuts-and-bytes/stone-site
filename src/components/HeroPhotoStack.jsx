@@ -175,7 +175,7 @@ export default function HeroPhotoStack() {
     const dx = event.clientX - start.x
     const dy = event.clientY - start.y
     if (Math.hypot(dx, dy) >= DRAG_SLOP) suppressClickRef.current = true
-    if (Math.abs(dx) >= SWIPE_DISTANCE && Math.abs(dx) > Math.abs(dy)) {
+    if (start.axis !== 'vertical' && Math.abs(dx) >= SWIPE_DISTANCE && Math.abs(dx) > Math.abs(dy)) {
       step(dx < 0 ? 1 : -1)
     }
   }
