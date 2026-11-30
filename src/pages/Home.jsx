@@ -203,12 +203,25 @@ export default function Home() {
     if (reduced) return
     const path = document.querySelector('.hero-ink path')
     if (!path) return
+    let rafId = null
+    let lastVal = ''
     const onScroll = () => {
-      const progress = Math.min(1, Math.max(0, window.scrollY / 520))
-      path.style.strokeDashoffset = (progress * 0.42).toFixed(3)
+      if (rafId != null) return
+      rafId = window.requestAnimationFrame(() => {
+        rafId = null
+        const progress = Math.min(1, Math.max(0, window.scrollY / 520))
+        const nextVal = (progress * 0.42).toFixed(3)
+        if (nextVal !== lastVal) {
+          lastVal = nextVal
+          path.style.strokeDashoffset = nextVal
+        }
+      })
     }
     window.addEventListener('scroll', onScroll, { passive: true })
-    return () => window.removeEventListener('scroll', onScroll)
+    return () => {
+      window.removeEventListener('scroll', onScroll)
+      if (rafId != null) window.cancelAnimationFrame(rafId)
+    }
   }, [])
 
   return (
