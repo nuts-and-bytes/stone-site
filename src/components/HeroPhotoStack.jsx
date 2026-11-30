@@ -6,9 +6,9 @@ const DRAG_SLOP = 8
 const SWIPE_DISTANCE = 36
 const WHEEL_IDLE_MS = 220
 const WHEEL_AXIS_CHANGE_RATIO = 2
+const WHEEL_REVERSE_PULSE = 16
+const WHEEL_REVERSE_DISTANCE = 52
 const SWIPE_TARGET = '.hero-photo-flip, .hero-stack-back, .hero-stack-mid'
-const MOTION_QUERY = '(prefers-reduced-motion: reduce)'
-const CUT_DURATION_MS = 240
 
 const photos = [
   {
@@ -46,59 +46,23 @@ const photos = [
 ]
 
 export default function HeroPhotoStack() {
-  const [{ index, cut }, setStack] = useState({ index: 0, cut: null })
+  const [index, setIndex] = useState(0)
+  const [direction, setDirection] = useState(1)
+  const [flipCount, setFlipCount] = useState(0)
   const stageRef = useRef(null)
-  const frontRef = useRef(null)
-  const outgoingRef = useRef(null)
+  const photoRef = useRef(null)
   const pointerRef = useRef(null)
   const suppressClickRef = useRef(false)
 
   const current = photos[index]
   const nextPhoto = photos[(index + 1) % photos.length]
   const backPhoto = photos[(index - 1 + photos.length) % photos.length]
-  const outgoing = cut && photos[cut.from]
 
   const step = useCallback((delta) => {
-    const animate = frontRef.current?.animate && !window.matchMedia(MOTION_QUERY).matches
-    setStack((previous) => ({
-      index: (previous.index + delta + photos.length) % photos.length,
-      cut: animate ? { from: previous.index, delta } : null,
-    }))
+    setDirection(delta >= 0 ? 1 : -1)
+    setIndex((prev) => (prev + delta + photos.length) % photos.length)
+    setFlipCount((c) => c + 1)
   }, [])
-
-  useEffect(() => {
-    if (!cut) return
-    const finishCut = () => setStack((previous) => previous.cut === cut ? { ...previous, cut: null } : previous)
-    const motion = window.matchMedia(MOTION_QUERY)
-    if (motion.matches) {
-      finishCut()
-      return
-    }
-
-    const direction = -cut.delta
-    const options = { duration: CUT_DURATION_MS, easing: 'cubic-bezier(0.22, 1, 0.36, 1)', fill: 'both' }
-    const departure = outgoingRef.current.animate([
-      { translate: '0 0', rotate: '0deg', opacity: 1 },
-      { opacity: 1, offset: 0.92 },
-      { translate: `${direction * 56}% -8px`, rotate: `${direction * 7}deg`, opacity: 0 },
-    ], options)
-    const arrival = frontRef.current.animate([
-      { translate: `${-direction * 7}% 8px`, rotate: `${-direction * 3}deg`, scale: 0.96 },
-      { translate: '0 0', rotate: '0deg', scale: 1 },
-    ], options)
-
-    const handleMotionChange = () => {
-      if (motion.matches) finishCut()
-    }
-    departure.onfinish = finishCut
-    motion.addEventListener('change', handleMotionChange)
-    return () => {
-      motion.removeEventListener('change', handleMotionChange)
-      departure.onfinish = null
-      departure.cancel()
-      arrival.cancel()
-    }
-  }, [cut])
 
   useEffect(() => {
     const stage = stageRef.current
@@ -112,7 +76,7 @@ export default function HeroPhotoStack() {
       if (!dx && !dy) return
 
       if (!wheel || event.timeStamp - wheel.lastAt >= WHEEL_IDLE_MS) {
-        wheel = { lastAt: event.timeStamp, x: 0, y: 0, axis: null, crossDelta: 0, flipped: false }
+        wheel = { lastAt: event.timeStamp, x: 0, y: 0, axis: null, crossDelta: 0, direction: 0, reverse: 0 }
       }
       wheel.lastAt = event.timeStamp
 
@@ -135,16 +99,28 @@ export default function HeroPhotoStack() {
           wheel.axis = wasHorizontal ? 'vertical' : 'horizontal'
           wheel.x = wasHorizontal ? 0 : wheel.crossDelta
           wheel.crossDelta = 0
-          wheel.flipped = false
-        } else if (wasHorizontal) {
+          wheel.direction = 0
+          wheel.reverse = 0
+        } else if (wasHorizontal && !wheel.direction) {
           wheel.x += dx
         }
       }
       if (wheel.axis === 'vertical') return
       if (wheel.axis === 'horizontal' || Math.abs(dx) > Math.abs(dy)) event.preventDefault()
-      if (wheel.axis === 'horizontal' && !wheel.flipped && Math.abs(wheel.x) >= SWIPE_DISTANCE) {
-        wheel.flipped = true
-        step(wheel.x > 0 ? 1 : -1)
+      if (wheel.axis !== 'horizontal') return
+
+      if (wheel.direction) {
+        // Ignore momentum tails unless a strong, sustained turn starts in the opposite direction.
+        const reversing = dx * wheel.direction < 0
+          && Math.abs(dx) >= Math.max(WHEEL_REVERSE_PULSE, WHEEL_AXIS_CHANGE_RATIO * Math.abs(dy))
+        wheel.reverse = reversing ? wheel.reverse + dx : 0
+        if (Math.abs(wheel.reverse) < WHEEL_REVERSE_DISTANCE) return
+        wheel.x = wheel.reverse
+        wheel.reverse = 0
+      }
+      if (Math.abs(wheel.x) >= SWIPE_DISTANCE) {
+        wheel.direction = Math.sign(wheel.x)
+        step(wheel.direction)
       }
     }
 
@@ -152,10 +128,17 @@ export default function HeroPhotoStack() {
     return () => stage.removeEventListener('wheel', handleWheel)
   }, [step])
 
+  const releasePointer = () => {
+    const photo = pointerRef.current?.photo
+    pointerRef.current = null
+    photo?.classList.remove('is-following')
+    photo?.style.removeProperty('--hero-photo-drag-x')
+  }
+
   const handlePointerDown = (event) => {
     if (!event.isPrimary) {
       if (event.pointerType === 'touch' && pointerRef.current) {
-        pointerRef.current = null
+        releasePointer()
         suppressClickRef.current = true
       }
       return
@@ -165,22 +148,29 @@ export default function HeroPhotoStack() {
     suppressClickRef.current = false
     const target = event.target.closest(SWIPE_TARGET)
     if (!target) return
-    pointerRef.current = { id: event.pointerId, x: event.clientX, y: event.clientY }
+    pointerRef.current = { id: event.pointerId, x: event.clientX, y: event.clientY, photo: photoRef.current, axis: null }
     target.setPointerCapture(event.pointerId)
   }
 
   const handlePointerMove = (event) => {
     const start = pointerRef.current
     if (start?.id !== event.pointerId) return
-    if (Math.hypot(event.clientX - start.x, event.clientY - start.y) >= DRAG_SLOP) {
-      suppressClickRef.current = true
-    }
+    const dx = event.clientX - start.x
+    const dy = event.clientY - start.y
+    if (Math.hypot(dx, dy) < DRAG_SLOP && start.axis === null) return
+    suppressClickRef.current = true
+    start.axis ??= Math.abs(dx) > Math.abs(dy) ? 'horizontal' : 'vertical'
+    if (start.axis !== 'horizontal' || !start.photo) return
+
+    const distance = Math.min(14, Math.max(0, Math.abs(dx) - DRAG_SLOP) * 0.24)
+    start.photo.classList.add('is-following')
+    start.photo.style.setProperty('--hero-photo-drag-x', `${Math.sign(dx) * distance}px`)
   }
 
   const handlePointerUp = (event) => {
     const start = pointerRef.current
     if (start?.id !== event.pointerId) return
-    pointerRef.current = null
+    releasePointer()
 
     const dx = event.clientX - start.x
     const dy = event.clientY - start.y
@@ -192,7 +182,7 @@ export default function HeroPhotoStack() {
 
   const cancelPointer = (event) => {
     if (pointerRef.current?.id !== event.pointerId) return
-    pointerRef.current = null
+    releasePointer()
     suppressClickRef.current = true
   }
 
@@ -264,16 +254,22 @@ export default function HeroPhotoStack() {
           <span className="hero-stack-mat" />
         </button>
 
-        <div ref={frontRef} className="hero-stack-card hero-stack-front">
+        <div className="hero-stack-card hero-stack-front">
           <button
             type="button"
             className="hero-photo-flip"
             onClick={() => step(1)}
             aria-label={`当前第 ${index + 1} 张，共 ${photos.length} 张作品照：${current.caption}。点击或左右轻扫翻看下一张`}
           >
-            <span className="hero-photo-frame">
+            <span
+              key={`${current.id}-${flipCount}`}
+              className={`hero-photo-frame${flipCount > 0 ? (direction > 0 ? ' is-entering-next' : ' is-entering-prev') : ''}`}
+            >
               <img
+                ref={photoRef}
                 src={current.src}
+                srcSet={current.srcSet}
+                sizes="(max-width: 900px) 92vw, 440px"
                 alt={current.alt}
                 width="1280"
                 height="720"
@@ -284,7 +280,7 @@ export default function HeroPhotoStack() {
 
           <figcaption className="hero-stack-caption">
             <a
-              className="hero-stack-title hero-caption-link"
+              className="hero-caption-link"
               href={current.href}
               target="_blank"
               rel="noopener noreferrer"
@@ -294,32 +290,15 @@ export default function HeroPhotoStack() {
             </a>
             <button
               type="button"
-              className="hero-stack-turn hero-flip-btn"
+              className="hero-flip-btn"
               onClick={() => step(1)}
               aria-label={`翻看下一张作品照（当前第 ${index + 1} 张，共 ${photos.length} 张）`}
             >
-              <span className="hero-stack-count hero-flip-count">{index + 1}/{photos.length}</span>
+              <span className="hero-flip-count">{index + 1}/{photos.length}</span>
               <span className="hero-flip-label">翻一张</span>
             </button>
           </figcaption>
         </div>
-
-        {outgoing && (
-          <div key={outgoing.id} ref={outgoingRef} className="hero-stack-card hero-stack-outgoing" aria-hidden="true">
-            <span className="hero-photo-frame">
-              <img src={outgoing.src} alt="" width="1280" height="720" draggable={false} />
-            </span>
-            <div className="hero-stack-caption">
-              <span className="hero-stack-title">
-                <span><span className="hero-stack-title-text">{outgoing.caption}</span><span> ↗</span></span>
-              </span>
-              <span className="hero-stack-turn">
-                <span className="hero-stack-count">{cut.from + 1}/{photos.length}</span>
-                <span>翻一张</span>
-              </span>
-            </div>
-          </div>
-        )}
       </div>
 
       <p className="sr-only" aria-live="polite">
