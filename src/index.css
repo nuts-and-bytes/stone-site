@@ -1687,8 +1687,10 @@ body::after {
 
 /* ═══ 首屏作品照叠放翻看 ═══ */
 .hero-shot.hero-stack {
+  width: min(100%, 296px);
+  margin-inline-start: auto;
   transform: none;
-  padding: 6px 10px 14px 8px;
+  padding: 4px 12px 12px 6px;
 }
 .hero-shot.hero-stack:hover {
   transform: none;
@@ -1696,6 +1698,7 @@ body::after {
 .hero-stack-stage {
   position: relative;
   display: block;
+  isolation: isolate;
   touch-action: pan-y pinch-zoom;
 }
 .hero-stack-card {
@@ -1703,7 +1706,7 @@ body::after {
   width: 100%;
   background: #ffffff;
   border: 1px solid rgba(228, 220, 208, 0.9);
-  padding: 12px 12px 0;
+  padding: 8px 8px 0;
   box-shadow: 0 1px 0 var(--hairline), 0 22px 44px -26px rgba(28, 25, 23, 0.36);
 }
 .hero-stack-card img {
@@ -1719,7 +1722,7 @@ body::after {
 }
 .hero-stack-mat {
   display: block;
-  height: 48px;
+  height: 50px;
   background: #ffffff;
 }
 .hero-stack-back,
@@ -1727,7 +1730,6 @@ body::after {
   position: absolute;
   inset: 0;
   z-index: 1;
-  padding: 12px 12px 0;
   cursor: pointer;
   transition: transform 0.42s var(--ease), opacity 0.35s var(--ease);
 }
@@ -1740,22 +1742,20 @@ body::after {
   transform: rotate(2.5deg) translate(10px, 6px);
   opacity: 0.94;
 }
-.hero-stack-stage:hover .hero-stack-mid {
-  transform: rotate(3.2deg) translate(13px, 5px);
-}
-.hero-stack-stage:hover .hero-stack-back {
-  transform: rotate(-4deg) translate(-10px, 11px);
+.hero-stack-front,
+.hero-stack-outgoing {
+  transform: rotate(-1.2deg);
 }
 .hero-stack-front {
   position: relative;
   z-index: 3;
-  transform: rotate(-1.2deg);
   transition: transform 0.42s var(--ease), box-shadow 0.42s var(--ease);
 }
-.hero-stack-front:hover,
-.hero-stack-front:focus-within {
-  transform: rotate(-0.3deg);
-  box-shadow: 0 1px 0 var(--hairline), 0 28px 54px -26px rgba(28, 25, 23, 0.42);
+.hero-stack-outgoing {
+  position: absolute;
+  inset: 0;
+  z-index: 4;
+  pointer-events: none;
 }
 .hero-photo-flip {
   display: block;
@@ -1773,84 +1773,60 @@ body::after {
   overflow: hidden;
   background: var(--paper-deep);
 }
-.hero-photo-frame.is-entering-next {
-  animation: hero-photo-next 0.36s var(--ease);
-}
-.hero-photo-frame.is-entering-prev {
-  animation: hero-photo-prev 0.36s var(--ease);
-}
-@keyframes hero-photo-next {
-  from {
-    opacity: 0.35;
-    transform: translateX(14px) scale(0.985);
-  }
-  to {
-    opacity: 1;
-    transform: none;
-  }
-}
-@keyframes hero-photo-prev {
-  from {
-    opacity: 0.35;
-    transform: translateX(-14px) scale(0.985);
-  }
-  to {
-    opacity: 1;
-    transform: none;
-  }
-}
-.hero-stack-caption {
-  display: flex;
+.hero-shot .hero-stack-caption {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
   align-items: center;
-  justify-content: space-between;
-  gap: 8px;
+  gap: 5px;
   background: #ffffff;
   margin-top: 0;
-  padding: 4px 2px 6px;
+  padding: 3px 2px 4px;
   box-shadow: none;
 }
-.hero-caption-link {
-  display: inline-flex;
+.hero-stack-title {
+  display: grid;
   align-items: center;
   min-width: 0;
   min-height: 44px;
-  font-family: var(--serif);
-  font-style: normal;
-  font-size: 0.9063rem;
+  font: normal 0.84375rem/1.35 var(--serif);
   color: var(--ink);
   letter-spacing: 0.01em;
-  white-space: nowrap;
+  overflow-wrap: anywhere;
+}
+.hero-caption-link {
   transition: color 0.25s var(--ease);
 }
-.hero-caption-link span:first-child {
-  border-bottom: 1px solid var(--hairline);
-  padding-bottom: 1px;
-  transition: border-color 0.25s var(--ease);
+.hero-stack-title-text {
+  text-decoration: underline 1px var(--hairline);
+  text-underline-offset: 0.2em;
 }
 .hero-caption-link:hover,
 .hero-caption-link:focus-visible {
   color: var(--accent);
 }
-.hero-caption-link:hover span:first-child,
-.hero-caption-link:focus-visible span:first-child {
-  border-color: var(--accent);
+.hero-caption-link:hover .hero-stack-title-text,
+.hero-caption-link:focus-visible .hero-stack-title-text {
+  text-decoration-color: var(--accent);
 }
 .hero-caption-link:focus-visible {
   outline: 2px solid var(--accent);
   outline-offset: 3px;
   border-radius: 4px;
 }
-.hero-flip-btn {
+.hero-stack-turn {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
+  gap: 4px;
   min-height: 44px;
-  padding: 0 8px;
-  flex-shrink: 0;
+  min-width: 44px;
+  padding: 0 4px;
   border-radius: 6px;
   color: var(--ink-2);
-  font-family: var(--sans);
-  font-size: 0.8125rem;
+  font: normal 0.75rem/1.3 var(--sans);
+  letter-spacing: normal;
+  white-space: nowrap;
+}
+.hero-flip-btn {
   transition: color 0.2s var(--ease), background-color 0.2s var(--ease);
 }
 .hero-flip-btn:hover {
@@ -1861,27 +1837,24 @@ body::after {
   outline: 2px solid var(--accent);
   outline-offset: 2px;
 }
-.hero-flip-count {
+.hero-stack-count {
   font-family: var(--mono);
-  font-size: 0.75rem;
+  font-size: 0.6875rem;
   color: var(--ink-3);
 }
 .hero-flip-btn:hover .hero-flip-count {
   color: var(--accent);
 }
 
-@media (max-width: 640px) {
+@media (max-width: 900px) {
   .hero-shot.hero-stack {
-    padding: 4px 10px 14px 6px;
+    width: min(100%, 64vw, 280px);
   }
-  .hero-stack-card {
-    padding: 10px 10px 0;
-  }
-  .hero-stack-card img {
-    aspect-ratio: 16 / 10;
-    object-fit: cover;
-  }
-  .hero-stack-front {
+}
+
+@media (max-width: 640px) {
+  .hero-stack-front,
+  .hero-stack-outgoing {
     transform: rotate(-0.8deg);
   }
   .hero-stack-mid {
@@ -1890,8 +1863,19 @@ body::after {
   .hero-stack-back {
     transform: rotate(-2.8deg) translate(-6px, 9px);
   }
-  .hero-caption-link {
-    font-size: 0.875rem;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .hero-stack-stage:hover .hero-stack-mid {
+    transform: rotate(3.2deg) translate(13px, 5px);
+  }
+  .hero-stack-stage:hover .hero-stack-back {
+    transform: rotate(-4deg) translate(-10px, 11px);
+  }
+  .hero-stack-front:is(:hover, :focus-within),
+  .hero-stack-front:is(:hover, :focus-within) + .hero-stack-outgoing {
+    transform: rotate(-0.3deg);
+    box-shadow: 0 1px 0 var(--hairline), 0 28px 54px -26px rgba(28, 25, 23, 0.42);
   }
 }
 
@@ -1903,19 +1887,8 @@ body::after {
   .hero-flip-btn {
     transition: none;
   }
-  .hero-photo-frame.is-entering-next,
-  .hero-photo-frame.is-entering-prev {
-    animation: none;
-  }
-  .hero-stack-stage:hover .hero-stack-mid {
-    transform: rotate(2.5deg) translate(10px, 6px);
-  }
-  .hero-stack-stage:hover .hero-stack-back {
-    transform: rotate(-3.4deg) translate(-8px, 10px);
-  }
-  .hero-stack-front:hover,
-  .hero-stack-front:focus-within {
-    transform: rotate(-1.2deg);
+  .hero-stack-outgoing {
+    display: none;
   }
 }
 
