@@ -6,6 +6,8 @@ const DRAG_SLOP = 8
 const SWIPE_DISTANCE = 36
 const WHEEL_IDLE_MS = 220
 const WHEEL_REPEAT_GAP_MS = 140
+const WHEEL_REPEAT_WINDOW_MS = 180
+const WHEEL_REPEAT_JITTER = 3
 const WHEEL_AXIS_CHANGE_RATIO = 2
 const WHEEL_REVERSE_PULSE = 16
 const WHEEL_REVERSE_DISTANCE = 52
@@ -84,22 +86,29 @@ export default function HeroPhotoStack() {
       const repeatedSwipe = repeatGap && sameDirection
         && Math.abs(dx) >= Math.max(SWIPE_DISTANCE, Math.abs(wheel.lastDx))
       if (gap >= WHEEL_IDLE_MS || repeatedSwipe) {
-        wheel = { x: 0, y: 0, axis: null, crossDelta: 0, direction: 0, reverse: 0, repeatX: 0 }
+        wheel = { x: 0, y: 0, axis: null, crossDelta: 0, direction: 0, reverse: 0, repeat: null }
       } else if (repeatGap) {
         // Save the first small pulse until growing input distinguishes it from momentum.
-        wheel.repeatX = sameDirection ? dx : 0
-      } else if (wheel.repeatX && sameDirection && Math.abs(dx) > Math.abs(wheel.lastDx)) {
-        if (Math.abs(wheel.repeatX + dx) >= SWIPE_DISTANCE) {
-          // The horizontal path below adds the current pulse once.
-          wheel.x = wheel.repeatX
-          wheel.direction = 0
-          wheel.reverse = 0
-          wheel.repeatX = 0
+        wheel.repeat = sameDirection ? { x: dx, startedAt: event.timeStamp, firstMagnitude: Math.abs(dx), grew: false } : null
+      } else if (wheel.repeat) {
+        const repeat = wheel.repeat
+        const magnitude = Math.abs(dx)
+        const expired = event.timeStamp - repeat.startedAt >= WHEEL_REPEAT_WINDOW_MS
+        const fading = magnitude < Math.abs(wheel.lastDx) - WHEEL_REPEAT_JITTER
+        if (!sameDirection || expired || fading) {
+          wheel.repeat = null
         } else {
-          wheel.repeatX += dx
+          repeat.grew ||= magnitude > repeat.firstMagnitude + WHEEL_REPEAT_JITTER
+          if (repeat.grew && Math.abs(repeat.x + dx) >= SWIPE_DISTANCE) {
+            // The horizontal path below adds the current pulse once.
+            wheel.x = repeat.x
+            wheel.direction = 0
+            wheel.reverse = 0
+            wheel.repeat = null
+          } else {
+            repeat.x += dx
+          }
         }
-      } else {
-        wheel.repeatX = 0
       }
       wheel.lastAt = event.timeStamp
       wheel.lastDx = dx
