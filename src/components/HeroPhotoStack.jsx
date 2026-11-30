@@ -247,7 +247,7 @@ export default function HeroPhotoStack() {
       } else if (repeatGap || earlyRestart) {
         const restarted = quietRestart
         // With no sampled tail, wait for a second pulse after a distinctly softer onset.
-        const softerStart = sameDirection && magnitude >= DRAG_SLOP
+        const softerStart = sameDirection && magnitude >= DRAG_SLOP && magnitude < SWIPE_DISTANCE / 2
           && wheel.lastAt === wheel.lastStepAt
           && magnitude <= Math.abs(wheel.lastDx) * WHEEL_RESTART_DROP_RATIO
         if (wheel.repeat?.preview && !restarted) returnWheelPreview()
