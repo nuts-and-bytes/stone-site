@@ -5,9 +5,13 @@ const BASE = import.meta.env.BASE_URL
 const DRAG_SLOP = 8
 const SWIPE_DISTANCE = 36
 const WHEEL_IDLE_MS = 220
+const WHEEL_EARLY_REPEAT_GAP_MS = 90
 const WHEEL_REPEAT_GAP_MS = 140
 const WHEEL_REPEAT_WINDOW_MS = 180
 const WHEEL_REPEAT_JITTER = 3
+const WHEEL_RESTART_TAIL_MAX = 3
+const WHEEL_EARLY_RESTART_TAIL_MAX = 2
+const WHEEL_RESTART_DROP_RATIO = 2 / 3
 const WHEEL_PREVIEW_IDLE_MS = 110
 const WHEEL_AXIS_CHANGE_RATIO = 2
 const WHEEL_REVERSE_PULSE = 16
@@ -210,6 +214,13 @@ export default function HeroPhotoStack() {
       returnPreview('wheel')
     }
 
+    const previewWheel = (x) => {
+      if (pointerRef.current || touchStartRef.current) return
+      showPreview(-x, 'wheel')
+      window.clearTimeout(previewTimer)
+      previewTimer = window.setTimeout(returnWheelPreview, WHEEL_PREVIEW_IDLE_MS)
+    }
+
     const handleWheel = (event) => {
       if (event.ctrlKey) return
       const unit = event.deltaMode === 1 ? 16 : event.deltaMode === 2 ? stage.clientWidth : 1
@@ -219,26 +230,44 @@ export default function HeroPhotoStack() {
 
       const gap = wheel ? event.timeStamp - wheel.lastAt : Infinity
       const repeatGap = gap >= WHEEL_REPEAT_GAP_MS
+      const magnitude = Math.abs(dx)
+      const horizontalPulse = magnitude >= WHEEL_AXIS_CHANGE_RATIO * Math.abs(dy)
       const sameDirection = wheel?.axis === 'horizontal'
         && dx * wheel.direction > 0
-        && Math.abs(dx) >= WHEEL_AXIS_CHANGE_RATIO * Math.abs(dy)
+        && horizontalPulse
       const repeatedSwipe = repeatGap && sameDirection
-        && Math.abs(dx) >= Math.max(SWIPE_DISTANCE, Math.abs(wheel.lastDx))
+        && magnitude >= Math.max(SWIPE_DISTANCE, Math.abs(wheel.lastDx))
+      const quietRestart = sameDirection && magnitude >= DRAG_SLOP
+        && wheel.lastHorizontal && wheel.lastDx * wheel.direction > 0
+        && Math.abs(wheel.lastDx) <= WHEEL_RESTART_TAIL_MAX
+      const earlyRestart = quietRestart && gap >= WHEEL_EARLY_REPEAT_GAP_MS
+        && wheel.lowTailFell && Math.abs(wheel.lastDx) <= WHEEL_EARLY_RESTART_TAIL_MAX
       if (gap >= WHEEL_IDLE_MS || repeatedSwipe) {
         wheel = { x: 0, y: 0, axis: null, crossDelta: 0, direction: 0, reverse: 0, repeat: null }
-      } else if (repeatGap) {
-        // Save the first small pulse until growing input distinguishes it from momentum.
-        wheel.repeat = sameDirection ? { x: dx, startedAt: event.timeStamp, firstMagnitude: Math.abs(dx), grew: false } : null
+      } else if (repeatGap || earlyRestart) {
+        const restarted = quietRestart
+        // With no sampled tail, wait for a second pulse after a distinctly softer onset.
+        const softerStart = sameDirection && magnitude >= DRAG_SLOP
+          && wheel.lastAt === wheel.lastStepAt
+          && magnitude <= Math.abs(wheel.lastDx) * WHEEL_RESTART_DROP_RATIO
+        if (wheel.repeat?.preview && !restarted) returnWheelPreview()
+        wheel.repeat = sameDirection
+          ? { x: dx, startedAt: event.timeStamp, firstMagnitude: magnitude, grew: false, restarted, softerStart, preview: restarted }
+          : null
       } else if (wheel.repeat) {
         const repeat = wheel.repeat
-        const magnitude = Math.abs(dx)
         const expired = event.timeStamp - repeat.startedAt >= WHEEL_REPEAT_WINDOW_MS
         const fading = magnitude < Math.abs(wheel.lastDx) - WHEEL_REPEAT_JITTER
         if (!sameDirection || expired || fading) {
+          if (repeat.preview) returnWheelPreview()
           wheel.repeat = null
         } else {
           repeat.grew ||= magnitude > repeat.firstMagnitude + WHEEL_REPEAT_JITTER
-          if (repeat.grew && Math.abs(repeat.x + dx) >= SWIPE_DISTANCE) {
+          // A clear restart can sustain its starting strength without needing to grow.
+          const sustained = magnitude >= repeat.firstMagnitude
+          repeat.preview ||= repeat.softerStart && sustained
+          const sustainedRestart = repeat.restarted && sustained
+          if ((repeat.grew || sustainedRestart) && Math.abs(repeat.x + dx) >= SWIPE_DISTANCE) {
             // The horizontal path below adds the current pulse once.
             wheel.x = repeat.x
             wheel.direction = 0
@@ -249,8 +278,13 @@ export default function HeroPhotoStack() {
           }
         }
       }
+      // The shorter interval is reserved for an observed, descending low tail.
+      wheel.lowTailFell = sameDirection && wheel.lastHorizontal
+        && wheel.lastDx * wheel.direction > 0
+        && Math.abs(wheel.lastDx) < DRAG_SLOP && magnitude < Math.abs(wheel.lastDx)
       wheel.lastAt = event.timeStamp
       wheel.lastDx = dx
+      wheel.lastHorizontal = horizontalPulse
 
       if (wheel.axis === null) {
         wheel.x += dx
@@ -289,20 +323,20 @@ export default function HeroPhotoStack() {
         const reversing = dx * wheel.direction < 0
           && Math.abs(dx) >= Math.max(WHEEL_REVERSE_PULSE, WHEEL_AXIS_CHANGE_RATIO * Math.abs(dy))
         wheel.reverse = reversing ? wheel.reverse + dx : 0
-        if (Math.abs(wheel.reverse) < WHEEL_REVERSE_DISTANCE) return
+        if (Math.abs(wheel.reverse) < WHEEL_REVERSE_DISTANCE) {
+          if (wheel.repeat?.preview) previewWheel(wheel.repeat.x)
+          return
+        }
         wheel.x = wheel.reverse
         wheel.reverse = 0
       }
       if (Math.abs(wheel.x) >= SWIPE_DISTANCE) {
         window.clearTimeout(previewTimer)
         wheel.direction = Math.sign(wheel.x)
+        wheel.lastStepAt = event.timeStamp
         step(wheel.direction)
-      } else if (!pointerRef.current && !touchStartRef.current
-        && Math.abs(wheel.x) >= DRAG_SLOP
-        && Math.abs(dx) >= WHEEL_AXIS_CHANGE_RATIO * Math.abs(dy)) {
-        showPreview(-wheel.x, 'wheel')
-        window.clearTimeout(previewTimer)
-        previewTimer = window.setTimeout(returnWheelPreview, WHEEL_PREVIEW_IDLE_MS)
+      } else if (Math.abs(wheel.x) >= DRAG_SLOP && horizontalPulse) {
+        previewWheel(wheel.x)
       }
     }
 
