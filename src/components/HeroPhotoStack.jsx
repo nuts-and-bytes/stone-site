@@ -8,11 +8,15 @@ const WHEEL_IDLE_MS = 220
 const WHEEL_REPEAT_GAP_MS = 140
 const WHEEL_REPEAT_WINDOW_MS = 180
 const WHEEL_REPEAT_JITTER = 3
+const WHEEL_PREVIEW_IDLE_MS = 110
 const WHEEL_AXIS_CHANGE_RATIO = 2
 const WHEEL_REVERSE_PULSE = 16
 const WHEEL_REVERSE_DISTANCE = 52
 const SWIPE_TARGET = '.hero-photo-flip, .hero-stack-back, .hero-stack-mid'
 const REDUCED_MOTION = '(prefers-reduced-motion: reduce)'
+const PREVIEW_LIMIT = 12
+const PREVIEW_FOLLOW = 0.4
+const PREVIEW_RETURN_MS = 110
 const CUT_DURATION_MS = 170
 const CUT_TURN = 0.56
 const CUT_OUT_EASE = 'cubic-bezier(0.35, 0.25, 0.50, 1)'
@@ -63,22 +67,79 @@ export default function HeroPhotoStack() {
   const pointerRef = useRef(null)
   const touchStartRef = useRef(null)
   const suppressClickRef = useRef(false)
+  const previewRef = useRef(null)
+  const reducedMotionRef = useRef(null)
 
   const current = photos[index]
   const nextPhoto = photos[(index + 1) % photos.length]
   const backPhoto = photos[(index - 1 + photos.length) % photos.length]
   const outgoing = cut && photos[cut.from]
 
+  const clearPreview = useCallback(() => {
+    previewRef.current?.animation.cancel()
+    previewRef.current = null
+  }, [])
+
+  const showPreview = useCallback((dx, source) => {
+    const front = frontRef.current
+    if (!front?.animate || reducedMotionRef.current?.matches) return
+
+    let preview = previewRef.current
+    if (preview?.source !== source || preview.returning) {
+      clearPreview()
+      // Scrub an additive translation so a new gesture can move a card that's still settling.
+      const animation = front.animate([
+        { translate: `-${PREVIEW_LIMIT}px 0` },
+        { translate: `${PREVIEW_LIMIT}px 0` },
+      ], { duration: PREVIEW_LIMIT * 2, fill: 'both', composite: 'add' })
+      animation.pause()
+      preview = { animation, source, offset: 0, returning: false }
+      previewRef.current = preview
+    }
+    preview.offset = Math.max(-PREVIEW_LIMIT, Math.min(PREVIEW_LIMIT, dx * PREVIEW_FOLLOW))
+    preview.animation.currentTime = PREVIEW_LIMIT + preview.offset
+  }, [clearPreview])
+
+  const returnPreview = useCallback((source) => {
+    const preview = previewRef.current
+    if (preview?.source !== source || preview.returning) return
+
+    preview.returning = true
+    const { animation, offset } = preview
+    animation.effect.setKeyframes([{ translate: `${offset}px 0` }, { translate: '0px 0' }])
+    animation.effect.updateTiming({ duration: PREVIEW_RETURN_MS, easing: CUT_IN_EASE })
+    animation.currentTime = 0
+    animation.onfinish = () => {
+      if (previewRef.current === preview) clearPreview()
+    }
+    animation.play()
+  }, [clearPreview])
+
+  useCutEffect(() => {
+    const preference = window.matchMedia(REDUCED_MOTION)
+    reducedMotionRef.current = preference
+    const handleChange = () => {
+      if (preference.matches) clearPreview()
+    }
+    preference.addEventListener('change', handleChange)
+    return () => {
+      preference.removeEventListener('change', handleChange)
+      clearPreview()
+    }
+  }, [clearPreview])
+
   const step = useCallback((delta) => {
     const front = frontRef.current
     let motion = null
     let previousPaper = null
-    if (front?.animate && !window.matchMedia(REDUCED_MOTION).matches) {
+    if (front?.animate && !reducedMotionRef.current?.matches) {
       const direction = -delta
+      const card = readCardStyle(front)
       const { left, right, width } = front.getBoundingClientRect()
-      const available = direction < 0 ? left : document.documentElement.clientWidth - right
+      // The exit starts where the card is drawn, but its limit is measured from rest.
+      const available = direction < 0 ? left - card.x : document.documentElement.clientWidth - right + card.x
       const distance = Math.max(0, Math.min(width * 0.15, 60, available - 3))
-      motion = { travel: direction * distance, ...readCardStyle(front) }
+      motion = { travel: direction * distance, ...card }
       if (outgoingRef.current) previousPaper = readCardStyle(outgoingRef.current)
     }
     setStack(({ index, cut: previousCut }) => {
@@ -97,7 +158,8 @@ export default function HeroPhotoStack() {
   useCutEffect(() => {
     if (!cut) return
 
-    const motion = window.matchMedia(REDUCED_MOTION)
+    clearPreview()
+    const motion = reducedMotionRef.current
     const clearCut = () => setStack((current) => current.cut === cut ? { ...current, cut: null } : current)
     if (motion.matches) {
       clearCut()
@@ -107,7 +169,7 @@ export default function HeroPhotoStack() {
     const options = { duration: CUT_DURATION_MS, fill: 'both' }
     const returningAbove = cut.returning?.zIndex > cut.zIndex
     const departingLayer = returningAbove ? 3 : 4
-    const edge = `${cut.x + cut.travel}px 0`
+    const edge = `${cut.travel}px 0`
     // Keep both paper faces opaque. At the farthest point the old one passes under the new one.
     const departure = outgoingRef.current.animate([
       { translate: `${cut.x}px 0`, zIndex: departingLayer, easing: CUT_OUT_EASE },
@@ -136,11 +198,17 @@ export default function HeroPhotoStack() {
       departure.cancel()
       arrival.cancel()
     }
-  }, [cut])
+  }, [cut, clearPreview])
 
   useEffect(() => {
     const stage = stageRef.current
     let wheel = null
+    let previewTimer
+
+    const returnWheelPreview = () => {
+      window.clearTimeout(previewTimer)
+      returnPreview('wheel')
+    }
 
     const handleWheel = (event) => {
       if (event.ctrlKey) return
@@ -209,7 +277,10 @@ export default function HeroPhotoStack() {
           wheel.x += dx
         }
       }
-      if (wheel.axis === 'vertical' || Math.abs(dx) <= Math.abs(dy)) return
+      if (wheel.axis === 'vertical' || Math.abs(dx) <= Math.abs(dy)) {
+        returnWheelPreview()
+        return
+      }
       event.preventDefault()
       if (wheel.axis !== 'horizontal') return
 
@@ -223,14 +294,49 @@ export default function HeroPhotoStack() {
         wheel.reverse = 0
       }
       if (Math.abs(wheel.x) >= SWIPE_DISTANCE) {
+        window.clearTimeout(previewTimer)
         wheel.direction = Math.sign(wheel.x)
         step(wheel.direction)
+      } else if (!pointerRef.current && !touchStartRef.current
+        && Math.abs(wheel.x) >= DRAG_SLOP
+        && Math.abs(dx) >= WHEEL_AXIS_CHANGE_RATIO * Math.abs(dy)) {
+        showPreview(-wheel.x, 'wheel')
+        window.clearTimeout(previewTimer)
+        previewTimer = window.setTimeout(returnWheelPreview, WHEEL_PREVIEW_IDLE_MS)
       }
     }
 
     stage.addEventListener('wheel', handleWheel, { passive: false })
-    return () => stage.removeEventListener('wheel', handleWheel)
-  }, [step])
+    return () => {
+      window.clearTimeout(previewTimer)
+      stage.removeEventListener('wheel', handleWheel)
+    }
+  }, [step, showPreview, returnPreview])
+
+  const trackDrag = (start, x, y, source) => {
+    const dx = x - start.x
+    const dy = y - start.y
+    const horizontal = Math.abs(dx) > Math.abs(dy)
+    if (start.axis === null) {
+      if (Math.hypot(dx, dy) < DRAG_SLOP) return
+      suppressClickRef.current = true
+      start.axis = horizontal ? 'horizontal' : 'vertical'
+    }
+    if (start.axis !== 'horizontal') return
+    if (horizontal) showPreview(dx, source)
+    else returnPreview(source)
+  }
+
+  const finishDrag = (start, x, y, source) => {
+    const dx = x - start.x
+    const dy = y - start.y
+    if (Math.hypot(dx, dy) >= DRAG_SLOP) suppressClickRef.current = true
+    if (start.axis !== 'vertical' && Math.abs(dx) >= SWIPE_DISTANCE && Math.abs(dx) > Math.abs(dy)) {
+      step(dx < 0 ? 1 : -1)
+    } else {
+      returnPreview(source)
+    }
+  }
 
   const handlePointerDown = (event) => {
     if (event.pointerType === 'touch' || !event.isPrimary || event.button !== 0) return
@@ -243,13 +349,14 @@ export default function HeroPhotoStack() {
   }
 
   const handlePointerMove = (event) => {
+    if (event.pointerType === 'touch') {
+      // Pointer moves arrive before touch moves that wait for native scrolling arbitration.
+      const touch = touchStartRef.current
+      if (touch && event.isPrimary) trackDrag(touch, event.clientX, event.clientY, 'touch')
+      return
+    }
     const start = pointerRef.current
-    if (start?.id !== event.pointerId || start.axis !== null) return
-    const dx = event.clientX - start.x
-    const dy = event.clientY - start.y
-    if (Math.hypot(dx, dy) < DRAG_SLOP) return
-    suppressClickRef.current = true
-    start.axis = Math.abs(dx) > Math.abs(dy) ? 'horizontal' : 'vertical'
+    if (start?.id === event.pointerId) trackDrag(start, event.clientX, event.clientY, 'pointer')
   }
 
   const handlePointerUp = (event) => {
@@ -257,30 +364,27 @@ export default function HeroPhotoStack() {
     if (start?.id !== event.pointerId) return
     pointerRef.current = null
 
-    const dx = event.clientX - start.x
-    const dy = event.clientY - start.y
-    if (Math.hypot(dx, dy) >= DRAG_SLOP) suppressClickRef.current = true
-    if (start.axis !== 'vertical' && Math.abs(dx) >= SWIPE_DISTANCE && Math.abs(dx) > Math.abs(dy)) {
-      step(dx < 0 ? 1 : -1)
-    }
+    finishDrag(start, event.clientX, event.clientY, 'pointer')
   }
 
   const cancelPointer = (event) => {
     if (pointerRef.current?.id !== event.pointerId) return
     pointerRef.current = null
     suppressClickRef.current = true
+    returnPreview('pointer')
   }
 
   const handleTouchStart = (event) => {
     if (event.touches.length !== 1) {
       touchStartRef.current = null
       suppressClickRef.current = true
+      returnPreview('touch')
       return
     }
     suppressClickRef.current = false
     if (!event.target.closest(SWIPE_TARGET)) return
     const { identifier, clientX, clientY } = event.touches[0]
-    touchStartRef.current = { identifier, x: clientX, y: clientY }
+    touchStartRef.current = { identifier, x: clientX, y: clientY, axis: null }
   }
 
   const handleTouchEnd = (event) => {
@@ -288,11 +392,15 @@ export default function HeroPhotoStack() {
     touchStartRef.current = null
     if (!start) return
     const touch = Array.from(event.changedTouches).find(({ identifier }) => identifier === start.identifier)
-    if (!touch) return
-    const dx = touch.clientX - start.x
-    const dy = touch.clientY - start.y
-    if (Math.hypot(dx, dy) >= DRAG_SLOP) suppressClickRef.current = true
-    if (Math.abs(dx) >= SWIPE_DISTANCE && Math.abs(dx) > Math.abs(dy)) step(dx < 0 ? 1 : -1)
+    if (touch) finishDrag(start, touch.clientX, touch.clientY, 'touch')
+    else returnPreview('touch')
+  }
+
+  const cancelTouch = () => {
+    if (!touchStartRef.current) return
+    touchStartRef.current = null
+    suppressClickRef.current = true
+    returnPreview('touch')
   }
 
   const handleClickCapture = (event) => {
@@ -324,7 +432,7 @@ export default function HeroPhotoStack() {
         onLostPointerCapture={cancelPointer}
         onTouchStart={handleTouchStart}
         onTouchEnd={handleTouchEnd}
-        onTouchCancel={() => { touchStartRef.current = null }}
+        onTouchCancel={cancelTouch}
         onClickCapture={handleClickCapture}
       >
         {/* 后两张只露出微斜纸角，像书桌上随手叠着的作品照 */}
