@@ -87,7 +87,7 @@ html[data-theme-reveal='1']::view-transition-new(root) {
   }
 }
 
-/* ═══ 桌面端书房拉灯绳开关（支持点击与下拉拖拽） ═══ */
+/* ═══ 桌面端书房黄铜小灯罩 + 拉灯绳开关（支持点击、下拉拖拽与微摆） ═══ */
 .study-cord-wrap {
   position: fixed;
   top: 0;
@@ -97,11 +97,73 @@ html[data-theme-reveal='1']::view-transition-new(root) {
   flex-direction: column;
   align-items: center;
   pointer-events: none;
+  transform-origin: top center;
+}
+.study-cord-wrap.is-swaying {
+  animation: cord-sway 0.72s cubic-bezier(0.22, 1, 0.36, 1);
+}
+@keyframes cord-sway {
+  0% { transform: rotate(0deg); }
+  22% { transform: rotate(3.2deg); }
+  48% { transform: rotate(-2.1deg); }
+  74% { transform: rotate(1deg); }
+  100% { transform: rotate(0deg); }
+}
+.study-lamp-fixture {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+.study-lamp-stem {
+  display: block;
+  width: 2px;
+  height: 7px;
+  background: rgba(154, 136, 116, 0.7);
+}
+.study-lamp-shade {
+  display: block;
+  overflow: visible;
+  margin-top: -1px;
+}
+.study-lamp-shade-body {
+  fill: #e7dfd4;
+  stroke: rgba(128, 112, 95, 0.72);
+  stroke-width: 1.1;
+  transition: fill 0.35s var(--ease), stroke 0.35s var(--ease);
+}
+.study-lamp-bulb {
+  fill: rgba(154, 136, 116, 0.25);
+  transition: fill 0.35s var(--ease), filter 0.35s var(--ease);
+}
+.study-lamp-spill {
+  position: absolute;
+  top: 22px;
+  left: 50%;
+  width: 110px;
+  height: 78px;
+  transform: translateX(-50%);
+  background: radial-gradient(ellipse 52% 68% at 50% 0%, rgba(255, 212, 138, 0.34) 0%, rgba(232, 137, 95, 0.12) 48%, transparent 80%);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.45s var(--ease);
+}
+.study-cord-wrap.is-dark .study-lamp-shade-body {
+  fill: #342920;
+  stroke: rgba(235, 184, 124, 0.72);
+}
+.study-cord-wrap.is-dark .study-lamp-bulb {
+  fill: #ffe8b8;
+  filter: drop-shadow(0 0 6px rgba(255, 214, 134, 0.95));
+}
+.study-cord-wrap.is-dark .study-lamp-spill {
+  opacity: 1;
 }
 .study-cord-line {
   display: block;
   width: 1.5px;
-  height: calc(44px + var(--cord-pull, 0px));
+  height: calc(30px + var(--cord-pull, 0px));
+  margin-top: -1px;
   background: linear-gradient(180deg, rgba(168, 152, 134, 0.45), rgba(140, 122, 102, 0.92));
   transition: height 0.42s cubic-bezier(0.22, 1.4, 0.36, 1);
 }
@@ -283,11 +345,11 @@ html[data-theme-reveal='1']::view-transition-new(root) {
   border: 1px solid var(--hairline);
   background: var(--surface-soft);
   box-shadow: 0 22px 48px -18px rgba(28, 25, 23, 0.42);
-  animation: pebble-note-in 0.24s var(--ease);
+  animation: pebble-note-in 0.16s var(--ease);
 }
 @keyframes pebble-note-in {
-  from { opacity: 0; transform: translateY(-6px) scale(0.97); }
-  to { opacity: 1; transform: none; }
+  from { transform: translateY(-6px) scale(0.975); }
+  to { transform: none; }
 }
 .hero-pebble-quote {
   font-family: var(--serif);
@@ -375,7 +437,7 @@ html[data-theme-reveal='1']::view-transition-new(root) {
   transition: opacity 0.3s var(--ease);
 }
 
-/* ═══ 灵气 2：深夜书房暖台灯光晕（仅夜间模式显现） ═══ */
+/* ═══ 灵气 2：深夜书房暖台灯光晕 + 四周柔和暗角（仅夜间模式显现） ═══ */
 .night-lamp-ambient {
   position: fixed;
   inset: 0;
@@ -388,12 +450,22 @@ html[data-theme-reveal='1']::view-transition-new(root) {
 html[data-theme='dark'] .night-lamp-ambient {
   opacity: 1;
 }
+.night-vignette {
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(ellipse 84% 78% at 52% 36%, transparent 52%, rgba(5, 4, 3, 0.52) 100%);
+}
 .night-lamp-cone {
   position: absolute;
   inset: 0;
   background:
-    radial-gradient(ellipse 46% 36% at 94% 0%, rgba(236, 154, 88, 0.14) 0%, rgba(232, 137, 95, 0.05) 45%, transparent 76%),
-    radial-gradient(ellipse 28% 22% at 94% 4%, rgba(255, 222, 168, 0.1) 0%, transparent 65%);
+    radial-gradient(ellipse 50% 42% at 94% 0%, rgba(238, 158, 90, 0.18) 0%, rgba(232, 137, 95, 0.065) 46%, transparent 78%),
+    radial-gradient(ellipse 26% 24% at 95% 2%, rgba(255, 224, 168, 0.14) 0%, transparent 66%);
+  animation: lamp-breathe 7.2s ease-in-out infinite;
+}
+@keyframes lamp-breathe {
+  0%, 100% { opacity: 0.88; }
+  50% { opacity: 1; }
 }
 .night-lamp-cursor {
   position: absolute;
@@ -543,18 +615,66 @@ html[data-theme='dark'] .night-lamp-ambient {
   pointer-events: none;
   opacity: 0;
   transition: opacity 0.7s var(--ease);
+}
+.hero-stars::before,
+.hero-stars::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+}
+.hero-stars::before {
   background-image:
-    radial-gradient(1.2px 1.2px at 14% 22%, rgba(250, 238, 218, 0.55), transparent 65%),
-    radial-gradient(1px 1px at 34% 14%, rgba(250, 238, 218, 0.38), transparent 65%),
-    radial-gradient(1.5px 1.5px at 56% 18%, rgba(232, 137, 95, 0.45), transparent 65%),
-    radial-gradient(1px 1px at 78% 26%, rgba(250, 238, 218, 0.42), transparent 65%),
-    radial-gradient(1.2px 1.2px at 88% 12%, rgba(250, 238, 218, 0.5), transparent 65%),
-    radial-gradient(1px 1px at 22% 68%, rgba(250, 238, 218, 0.3), transparent 65%),
-    radial-gradient(1.3px 1.3px at 64% 76%, rgba(232, 137, 95, 0.35), transparent 65%),
-    radial-gradient(1px 1px at 91% 62%, rgba(250, 238, 218, 0.35), transparent 65%);
+    radial-gradient(1.3px 1.3px at 14% 22%, rgba(252, 236, 206, 0.65), transparent 68%),
+    radial-gradient(1.5px 1.5px at 56% 18%, rgba(238, 154, 102, 0.55), transparent 68%),
+    radial-gradient(1.2px 1.2px at 88% 12%, rgba(252, 236, 206, 0.6), transparent 68%),
+    radial-gradient(1.3px 1.3px at 64% 76%, rgba(238, 154, 102, 0.45), transparent 68%),
+    radial-gradient(1.1px 1.1px at 42% 84%, rgba(252, 236, 206, 0.42), transparent 68%);
+  animation: stars-twinkle-a 5.6s ease-in-out infinite;
+}
+.hero-stars::after {
+  background-image:
+    radial-gradient(1.1px 1.1px at 34% 14%, rgba(252, 236, 206, 0.5), transparent 68%),
+    radial-gradient(1.2px 1.2px at 78% 26%, rgba(252, 236, 206, 0.52), transparent 68%),
+    radial-gradient(1.1px 1.1px at 22% 68%, rgba(252, 236, 206, 0.4), transparent 68%),
+    radial-gradient(1.2px 1.2px at 91% 62%, rgba(252, 236, 206, 0.48), transparent 68%),
+    radial-gradient(1.4px 1.4px at 8% 48%, rgba(238, 154, 102, 0.42), transparent 68%);
+  animation: stars-twinkle-b 7.8s ease-in-out infinite;
+}
+@keyframes stars-twinkle-a {
+  0%, 100% { opacity: 0.45; }
+  50% { opacity: 1; }
+}
+@keyframes stars-twinkle-b {
+  0%, 100% { opacity: 0.95; }
+  50% { opacity: 0.35; }
 }
 html[data-theme='dark'] .hero-stars {
   opacity: 1;
+}
+
+/* 首屏墨线：白天静墨，黑夜化作缓缓流淌的琥珀暖光丝 */
+.hero-ink .hero-ink-tracer {
+  fill: none;
+  stroke: #f6c58f;
+  stroke-width: 1.75;
+  stroke-linecap: round;
+  stroke-dasharray: 0.085 0.915;
+  stroke-dashoffset: 1;
+  opacity: 0;
+  animation: none;
+  pointer-events: none;
+}
+html[data-theme='dark'] .hero-ink .hero-ink-base {
+  stroke: rgba(232, 137, 95, 0.42);
+}
+html[data-theme='dark'] .hero-ink .hero-ink-tracer {
+  opacity: 0.85;
+  filter: drop-shadow(0 0 6px rgba(242, 166, 98, 0.72));
+  animation: ink-night-flow 9.5s linear infinite;
+}
+@keyframes ink-night-flow {
+  from { stroke-dashoffset: 1; }
+  to { stroke-dashoffset: 0; }
 }
 
 .hero-pills {
@@ -1490,7 +1610,33 @@ html.has-modal-open {
 
 /* 自定义光标已移除，全站保持清爽原生指针 */
 
-/* ═══ Footer 静谧实用栏（北京时间 + L 快捷键 + 轻音开关） ═══ */
+/* ═══ Footer 静谧实用栏（北京时间 + L 快捷键 + 轻音开关 + 夜间台灯微光） ═══ */
+.footer-brand {
+  display: inline-flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px 12px;
+}
+.footer-night-lamp {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-family: var(--mono);
+  font-size: 0.72rem;
+  color: #f3b886;
+}
+.footer-lamp-ember {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: #f5b673;
+  box-shadow: 0 0 8px 1px rgba(245, 182, 115, 0.85);
+  animation: ember-pulse 3.2s ease-in-out infinite;
+}
+@keyframes ember-pulse {
+  0%, 100% { opacity: 0.65; transform: scale(0.92); }
+  50% { opacity: 1; transform: scale(1.12); }
+}
 .footer-inner {
   max-width: 1020px;
   margin: 0 auto;
@@ -1636,16 +1782,68 @@ html[data-theme='dark'] .hero-photo-frame img {
   filter: brightness(0.92) contrast(1.03);
 }
 
-/* 作品画廊与详情弹窗 */
+/* 作品画廊与详情弹窗：黑夜专属顶部台灯受光边 + 随鼠暖琥珀扫光 */
 html[data-theme='dark'] .work-card-canvas,
 html[data-theme='dark'] .work-modal-stage {
   background: var(--tone-d, var(--paper-deep));
 }
 html[data-theme='dark'] .work-card-link {
-  box-shadow: 0 1px 0 rgba(242, 236, 227, 0.08), 0 22px 44px -26px rgba(0, 0, 0, 0.75);
+  position: relative;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 224, 178, 0.16),
+    0 22px 44px -26px rgba(0, 0, 0, 0.78);
+}
+html[data-theme='dark'] .work-card-link::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  opacity: 0;
+  background: radial-gradient(
+    360px circle at var(--card-mx, 50%) var(--card-my, 0%),
+    rgba(245, 182, 115, 0.12) 0%,
+    rgba(232, 137, 95, 0.04) 42%,
+    transparent 68%
+  );
+  transition: opacity 0.35s var(--ease);
+}
+html[data-theme='dark'] .work-card-link:hover::after {
+  opacity: 1;
 }
 html[data-theme='dark'] .work-card-link:hover {
-  border-color: rgba(232, 137, 95, 0.55);
+  border-color: rgba(242, 172, 118, 0.58);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 228, 184, 0.28),
+    0 28px 54px -26px rgba(0, 0, 0, 0.85),
+    0 0 32px -16px rgba(232, 137, 95, 0.32);
+}
+
+/* 拍立得 & 小石头在黑夜里的暖灯轮廓光与实底便笺 */
+html[data-theme='dark'] .hero-stack-card {
+  box-shadow:
+    inset 0 1px 0 rgba(255, 224, 178, 0.18),
+    0 24px 48px -24px rgba(0, 0, 0, 0.82);
+}
+html[data-theme='dark'] .hero-pebble-btn.is-night {
+  border-color: rgba(242, 180, 126, 0.42);
+  box-shadow: 0 0 18px -6px rgba(232, 137, 95, 0.45);
+}
+html[data-theme='dark'] .pebble-night-spark {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: pebble-spark-twinkle 2.8s ease-in-out infinite;
+}
+@keyframes pebble-spark-twinkle {
+  0%, 100% { opacity: 0.45; transform: scale(0.82) rotate(0deg); }
+  50% { opacity: 1; transform: scale(1.15) rotate(12deg); }
+}
+html[data-theme='dark'] .hero-pebble-note.is-night {
+  background: #221d19;
+  border-color: rgba(242, 180, 126, 0.3);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 224, 178, 0.18),
+    0 24px 52px -16px rgba(0, 0, 0, 0.82);
 }
 html[data-theme='dark'] .work-card-badge,
 html[data-theme='dark'] .hunt-mini-pill {
@@ -1703,75 +1901,165 @@ html[data-theme='dark'] .hunt-column:last-child .hunt-column-track > span {
   background: var(--accent);
 }
 
-/* 4 张手工工具卡的暖墨暗色材质 */
+/* 4 张手工工具卡的暖墨暗色材质 + 夜间专属彩蛋态（萤火虫 / 深空星云 / 黑曜石铭牌 / 暖光折页） */
+.tree-fireflies,
+.star-core-halo {
+  opacity: 0;
+  transition: opacity 0.45s var(--ease);
+}
+
 html[data-theme='dark'] #experiments .tool-surface {
   background: var(--surface);
+  overflow: hidden;
+  box-shadow: inset 0 1px 0 rgba(255, 224, 178, 0.14);
 }
+html[data-theme='dark'] #experiments .tool-surface::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  opacity: 0;
+  background: radial-gradient(
+    300px circle at var(--card-mx, 50%) var(--card-my, 0%),
+    rgba(245, 182, 115, 0.11) 0%,
+    transparent 65%
+  );
+  transition: opacity 0.32s var(--ease);
+}
+html[data-theme='dark'] #experiments .exp-card:hover .tool-surface::after {
+  opacity: 1;
+}
+
+/* 夜间小树卡：树冠间缓缓游荡的暖黄萤火虫 */
+html[data-theme='dark'] #experiments .tree-fireflies {
+  opacity: 1;
+}
+html[data-theme='dark'] #experiments .tree-firefly {
+  filter: drop-shadow(0 0 4px rgba(253, 224, 141, 0.95));
+}
+html[data-theme='dark'] #experiments .tree-firefly-1 {
+  animation: firefly-a 5.4s ease-in-out infinite;
+}
+html[data-theme='dark'] #experiments .tree-firefly-2 {
+  animation: firefly-b 6.6s ease-in-out -1.4s infinite;
+}
+html[data-theme='dark'] #experiments .tree-firefly-3 {
+  animation: firefly-a 4.9s ease-in-out -2.6s infinite;
+}
+html[data-theme='dark'] #experiments .tree-firefly-4 {
+  animation: firefly-b 7.2s ease-in-out -0.8s infinite;
+}
+@keyframes firefly-a {
+  0%, 100% { transform: translate(0, 0); opacity: 0.25; }
+  40% { transform: translate(6px, -7px); opacity: 1; }
+  75% { transform: translate(-4px, -3px); opacity: 0.55; }
+}
+@keyframes firefly-b {
+  0%, 100% { transform: translate(0, 0); opacity: 0.9; }
+  45% { transform: translate(-7px, -6px); opacity: 0.25; }
+  80% { transform: translate(4px, 3px); opacity: 0.95; }
+}
+
+/* 夜间词义星系：深空发光星云 + 琥珀星核呼吸光晕 */
+html[data-theme='dark'] #experiments .star-nebula {
+  opacity: 0.22;
+  filter: blur(8px);
+}
+html[data-theme='dark'] #experiments .star-core-halo {
+  opacity: 0.22;
+  filter: blur(6px);
+  animation: nebula-pulse 4.4s ease-in-out infinite;
+}
+html[data-theme='dark'] #experiments .star-core {
+  filter: drop-shadow(0 0 8px rgba(232, 137, 95, 0.72));
+}
+@keyframes nebula-pulse {
+  0%, 100% { opacity: 0.14; transform: scale(0.92); transform-origin: 110px 46px; }
+  50% { opacity: 0.34; transform: scale(1.12); transform-origin: 110px 46px; }
+}
+
 html[data-theme='dark'] #experiments .tool-card-tree .tool-surface {
   background:
-    radial-gradient(ellipse 80% 108px at 50% 42px, rgba(116, 176, 80, 0.14), transparent 72%),
-    linear-gradient(178deg, #1b211a 0%, #171b16 100%);
-  border-color: rgba(145, 176, 134, 0.26);
-  box-shadow: 0 18px 36px -26px rgba(0, 0, 0, 0.78);
+    radial-gradient(ellipse 80% 108px at 50% 42px, rgba(116, 176, 80, 0.16), transparent 72%),
+    linear-gradient(178deg, #1b221a 0%, #151914 100%);
+  border-color: rgba(145, 176, 134, 0.28);
+  box-shadow: inset 0 1px 0 rgba(206, 232, 188, 0.14), 0 18px 36px -26px rgba(0, 0, 0, 0.78);
 }
 html[data-theme='dark'] #experiments .tool-card-tree:hover .tool-surface,
 html[data-theme='dark'] #experiments .tool-card-tree:focus-within .tool-surface {
-  border-color: rgba(145, 176, 134, 0.5);
+  border-color: rgba(145, 176, 134, 0.52);
 }
 
 html[data-theme='dark'] #experiments .tool-card-stars .tool-surface {
   background:
-    radial-gradient(ellipse 84% 118px at 50% 48px, rgba(116, 148, 206, 0.16), transparent 72%),
-    linear-gradient(180deg, #171a22 0%, #18171c 100%);
-  border-color: rgba(146, 168, 212, 0.26);
-  box-shadow: 0 18px 36px -26px rgba(0, 0, 0, 0.78);
+    radial-gradient(ellipse 84% 118px at 50% 48px, rgba(116, 148, 206, 0.2), transparent 72%),
+    linear-gradient(180deg, #151924 0%, #15141a 100%);
+  border-color: rgba(146, 168, 212, 0.3);
+  box-shadow: inset 0 1px 0 rgba(196, 214, 246, 0.16), 0 18px 36px -26px rgba(0, 0, 0, 0.78);
 }
 html[data-theme='dark'] #experiments .tool-card-stars:hover .tool-surface,
 html[data-theme='dark'] #experiments .tool-card-stars:focus-within .tool-surface {
-  border-color: rgba(154, 179, 220, 0.5);
+  border-color: rgba(154, 179, 220, 0.54);
 }
 
+/* 夜间铁证铭牌：暗哑黑曜石拉丝 + 暖金蚀刻微光 */
 html[data-theme='dark'] #experiments .tool-card-plaque .tool-surface {
   background:
-    repeating-linear-gradient(90deg, rgba(255, 255, 255, 0.03) 0 1px, transparent 1px 4px),
-    linear-gradient(135deg, #24201c 0%, #1c1916 52%, #231f1b 100%);
-  border-color: rgba(206, 188, 166, 0.26);
+    repeating-linear-gradient(90deg, rgba(255, 228, 188, 0.03) 0 1px, transparent 1px 4px),
+    linear-gradient(135deg, #1f1c19 0%, #141210 52%, #1d1916 100%);
+  border-color: rgba(232, 186, 134, 0.3);
   box-shadow:
-    inset 0 0 0 5px rgba(255, 245, 232, 0.04),
-    inset 0 0 0 6px rgba(206, 188, 166, 0.14);
+    inset 0 1px 0 rgba(255, 226, 182, 0.2),
+    inset 0 0 0 5px rgba(255, 240, 214, 0.035),
+    inset 0 0 0 6px rgba(232, 186, 134, 0.16);
 }
 html[data-theme='dark'] #experiments .tool-card-plaque:hover .tool-surface,
 html[data-theme='dark'] #experiments .tool-card-plaque:focus-within .tool-surface {
   background:
-    repeating-linear-gradient(90deg, rgba(255, 255, 255, 0.05) 0 1px, transparent 1px 4px),
-    linear-gradient(135deg, #2a241e 0%, #231d18 50%, #2a231c 100%);
-  border-color: rgba(232, 137, 95, 0.55);
+    repeating-linear-gradient(90deg, rgba(255, 228, 188, 0.05) 0 1px, transparent 1px 4px),
+    linear-gradient(135deg, #27211b 0%, #1a1613 50%, #261f19 100%);
+  border-color: rgba(242, 174, 112, 0.62);
   box-shadow:
-    inset 0 0 0 5px rgba(255, 232, 204, 0.07),
-    inset 0 0 0 6px rgba(232, 137, 95, 0.35);
+    inset 0 1px 0 rgba(255, 228, 186, 0.32),
+    inset 0 0 0 5px rgba(255, 224, 184, 0.06),
+    inset 0 0 0 6px rgba(232, 137, 95, 0.38);
 }
 html[data-theme='dark'] #experiments .plaque-badge {
-  background: linear-gradient(180deg, #2d2823 0%, #1e1a17 100%);
-  border-color: rgba(206, 188, 166, 0.3);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.12), 0 6px 14px -8px rgba(0, 0, 0, 0.8);
+  background: linear-gradient(180deg, #2b2520 0%, #181512 100%);
+  border-color: rgba(232, 186, 134, 0.36);
+  box-shadow: inset 0 1px 0 rgba(255, 224, 178, 0.18), 0 6px 14px -8px rgba(0, 0, 0, 0.85);
 }
 html[data-theme='dark'] #experiments .plaque-grooves span {
-  background: linear-gradient(90deg, rgba(242, 236, 227, 0.12), rgba(242, 236, 227, 0.42), rgba(242, 236, 227, 0.12));
+  background: linear-gradient(90deg, rgba(242, 198, 146, 0.15), rgba(242, 198, 146, 0.56), rgba(242, 198, 146, 0.15));
 }
 html[data-theme='dark'] #experiments .plaque-rivet {
-  background: radial-gradient(circle at 32% 32%, #d8cec2 0%, #7d7368 58%, #47413b 100%);
-  box-shadow: 0 1px 1px rgba(0, 0, 0, 0.6);
+  background: radial-gradient(circle at 32% 32%, #f0dec2 0%, #9b8162 58%, #473c31 100%);
+  box-shadow: 0 1px 1px rgba(0, 0, 0, 0.7);
+}
+html[data-theme='dark'] #experiments .plaque-sheen {
+  background: linear-gradient(
+    112deg,
+    transparent 24%,
+    rgba(255, 224, 174, 0.18) 49%,
+    rgba(232, 137, 95, 0.12) 56%,
+    transparent 76%
+  );
 }
 
+/* 夜间哦莫一页纸：折角下透出暖台灯纸影 */
 html[data-theme='dark'] #experiments .tool-card-page .tool-surface {
   background:
     repeating-linear-gradient(180deg, transparent 0 29px, rgba(242, 236, 227, 0.06) 29px 30px),
-    #201d19;
-  box-shadow: inset 0 0 0 1px rgba(242, 236, 227, 0.16);
+    #1f1c18;
+  box-shadow: inset 0 1px 0 rgba(255, 224, 178, 0.15), inset 0 0 0 1px rgba(242, 236, 227, 0.14);
+}
+html[data-theme='dark'] #experiments .page-under {
+  border-color: rgba(242, 174, 112, 0.45);
+  background: radial-gradient(circle at 72% 28%, rgba(245, 186, 118, 0.36) 0 6px, rgba(232, 137, 95, 0.12) 18px, transparent 36px);
 }
 html[data-theme='dark'] #experiments .page-corner::before {
-  background: linear-gradient(225deg, #2d2721 0%, #3a322a 48%, #1e1a17 100%);
-  box-shadow: inset 1px -1px 0 rgba(242, 236, 227, 0.18);
+  background: linear-gradient(225deg, #322a23 0%, #41372d 48%, #1e1a17 100%);
+  box-shadow: inset 1px -1px 0 rgba(255, 224, 178, 0.24);
 }
 
 /* 博客剪报卡片与书桌火柴人画布 */
@@ -1835,6 +2123,7 @@ html[data-theme='dark'] .moment-confirmation {
 }
 
 @media (prefers-reduced-motion: reduce) {
+  .study-cord-wrap.is-swaying,
   .study-cord-line,
   .study-cord-bead,
   .study-cord-tip,
@@ -1843,6 +2132,14 @@ html[data-theme='dark'] .moment-confirmation {
   .work-card-motion .motion-plate-video,
   .work-modal[open],
   .hero-stars,
+  .hero-stars::before,
+  .hero-stars::after,
+  .hero-ink .hero-ink-tracer,
+  .night-lamp-cone,
+  .tree-firefly,
+  .star-core-halo,
+  .pebble-night-spark,
+  .footer-lamp-ember,
   .hero-pebble-svg,
   .hero-pebble-note,
   .hero-photo-tilt,

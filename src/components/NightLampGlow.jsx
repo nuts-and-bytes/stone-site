@@ -54,6 +54,7 @@ export default function NightLampGlow() {
 
   return (
     <div className="night-lamp-ambient" aria-hidden="true">
+      <div className="night-vignette" />
       <div className="night-lamp-cone" />
       <div ref={spotRef} className="night-lamp-cursor" />
     </div>

@@ -139,6 +139,14 @@ export default function WorkCard({ work, onOpen }) {
     onOpen(work.slug, e.currentTarget)
   }
 
+  const handlePointerMove = (e) => {
+    if (e.pointerType !== 'mouse') return
+    if (document.documentElement.dataset.theme !== 'dark') return
+    const rect = e.currentTarget.getBoundingClientRect()
+    e.currentTarget.style.setProperty('--card-mx', `${(e.clientX - rect.left).toFixed(1)}px`)
+    e.currentTarget.style.setProperty('--card-my', `${(e.clientY - rect.top).toFixed(1)}px`)
+  }
+
   return (
     <article
       className={`work-card work-card-${work.artifactType}${work.featured ? ' work-card-featured' : ''} rv`}
@@ -148,6 +156,7 @@ export default function WorkCard({ work, onOpen }) {
         href={`/works/${work.slug}`}
         className="work-card-link"
         onClick={handleClick}
+        onPointerMove={handlePointerMove}
         aria-label={`查看项目详情：${work.title}`}
       >
         <div className="work-card-canvas">

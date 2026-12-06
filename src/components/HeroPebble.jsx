@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState } from 'react'
 import { playSoftTap } from '../lib/sound'
+import { useTheme } from '../lib/theme'
 
-const PEBBLE_NOTES = [
+const DAY_NOTES = [
   {
     text: '“技术越是跑得飞快，那些肯慢下来把一件小事做顺手的心意，才越显得珍贵。”',
     from: '书桌便笺 · 01',
@@ -28,13 +29,44 @@ const PEBBLE_NOTES = [
   },
 ]
 
+const NIGHT_NOTES = [
+  {
+    text: '“白天适合赶路，夜里开一盏小台灯，才听得清自己真正想做什么。”',
+    from: '深夜书房 · 01',
+  },
+  {
+    text: '“很多好点子不是开会逼出来的，而是在夜深人静、窗外车声稀疏时自己浮上桌面的。”',
+    from: '深夜书房 · 02',
+  },
+  {
+    text: '“世界很吵的时候，关掉大灯、翻几页书或听完半期播客，心就会慢慢沉回自己手里。”',
+    from: '深夜书房 · 03',
+  },
+  {
+    text: '“给一个个人小站留一盏台灯，其实是想告诉路过的人：这里不是冰冷的服务器，有人在这儿坐着。”',
+    from: '深夜书房 · 04',
+  },
+  {
+    text: '“早点休息，明天醒来再接着把脑子里那个小念头做成真的。”',
+    from: '深夜书房 · 05',
+  },
+]
+
 export default function HeroPebble() {
+  const { isDark } = useTheme()
   const [open, setOpen] = useState(false)
   const [noteIndex, setNoteIndex] = useState(0)
   const [hopping, setHopping] = useState(false)
   const [nudge, setNudge] = useState({ x: 0, y: 0, rot: 0 })
   const wrapRef = useRef(null)
   const hopTimerRef = useRef(null)
+
+  const notes = isDark ? NIGHT_NOTES : DAY_NOTES
+  const safeIndex = noteIndex % notes.length
+
+  useEffect(() => {
+    setNoteIndex(0)
+  }, [isDark])
 
   useEffect(() => {
     return () => {
@@ -75,7 +107,7 @@ export default function HeroPebble() {
     if (!open) {
       setOpen(true)
     } else {
-      setNoteIndex((prev) => (prev + 1) % PEBBLE_NOTES.length)
+      setNoteIndex((prev) => (prev + 1) % notes.length)
     }
   }
 
@@ -89,16 +121,16 @@ export default function HeroPebble() {
 
   const resetNudge = () => setNudge({ x: 0, y: 0, rot: 0 })
 
-  const note = PEBBLE_NOTES[noteIndex]
+  const note = notes[safeIndex]
 
   return (
     <span className="hero-pebble-wrap" ref={wrapRef}>
       <button
         type="button"
-        className={`hero-pebble-btn${hopping ? ' is-hopping' : ''}${open ? ' is-open' : ''}`}
+        className={`hero-pebble-btn${hopping ? ' is-hopping' : ''}${open ? ' is-open' : ''}${isDark ? ' is-night' : ''}`}
         aria-expanded={open}
-        aria-label="戳一下桌角的小石头，看看今日书桌便笺"
-        title="戳一下小石头，翻一句书桌便笺"
+        aria-label={isDark ? '戳一下夜灯下的小石头，看看深夜书房便笺' : '戳一下桌角的小石头，看看今日书桌便笺'}
+        title={isDark ? '戳一下小石头，翻一句深夜书房便笺' : '戳一下小石头，翻一句书桌便笺'}
         onClick={handleClick}
         onPointerMove={handlePointerMove}
         onPointerLeave={resetNudge}
@@ -121,25 +153,39 @@ export default function HeroPebble() {
           <path
             d="M11.2 10.6 C14.1 8.4, 18.8 7.8, 22.4 9.0"
             fill="none"
-            stroke="rgba(255, 248, 238, 0.55)"
+            stroke="rgba(255, 248, 238, 0.58)"
             strokeWidth="1.7"
             strokeLinecap="round"
           />
-          <circle cx="14.2" cy="15.2" r="1.15" fill="rgba(255, 248, 238, 0.85)" />
-          <circle cx="21.2" cy="15.0" r="1.15" fill="rgba(255, 248, 238, 0.85)" />
-          <path
-            d="M16.2 17.6 Q17.8 19.1 19.4 17.5"
-            fill="none"
-            stroke="rgba(255, 248, 238, 0.78)"
-            strokeWidth="1.15"
-            strokeLinecap="round"
-          />
+          {isDark ? (
+            <>
+              <path d="M12.8 15.6 Q14.3 14.3 15.8 15.6" fill="none" stroke="rgba(255, 248, 238, 0.88)" strokeWidth="1.2" strokeLinecap="round" />
+              <path d="M19.8 15.4 Q21.3 14.1 22.8 15.4" fill="none" stroke="rgba(255, 248, 238, 0.88)" strokeWidth="1.2" strokeLinecap="round" />
+              <path
+                className="pebble-night-spark"
+                d="M31 3 L31.7 4.8 L33.5 5.5 L31.7 6.2 L31 8 L30.3 6.2 L28.5 5.5 L30.3 4.8 Z"
+                fill="#FFE1A8"
+              />
+            </>
+          ) : (
+            <>
+              <circle cx="14.2" cy="15.2" r="1.15" fill="rgba(255, 248, 238, 0.85)" />
+              <circle cx="21.2" cy="15.0" r="1.15" fill="rgba(255, 248, 238, 0.85)" />
+              <path
+                d="M16.2 17.6 Q17.8 19.1 19.4 17.5"
+                fill="none"
+                stroke="rgba(255, 248, 238, 0.78)"
+                strokeWidth="1.15"
+                strokeLinecap="round"
+              />
+            </>
+          )}
         </svg>
-        <span className="hero-pebble-hint">{open ? '再戳换一句' : '戳一下'}</span>
+        <span className="hero-pebble-hint">{open ? '再戳换一句' : isDark ? '夜笺' : '戳一下'}</span>
       </button>
 
       {open && (
-        <div className="hero-pebble-note" role="status" aria-live="polite">
+        <div className={`hero-pebble-note${isDark ? ' is-night' : ''}`} role="status" aria-live="polite">
           <p className="hero-pebble-quote">{note.text}</p>
           <div className="hero-pebble-foot">
             <span>{note.from}</span>
@@ -149,7 +195,7 @@ export default function HeroPebble() {
                 onClick={() => {
                   playSoftTap()
                   triggerHop()
-                  setNoteIndex((prev) => (prev + 1) % PEBBLE_NOTES.length)
+                  setNoteIndex((prev) => (prev + 1) % notes.length)
                 }}
               >
                 换一句 ↻

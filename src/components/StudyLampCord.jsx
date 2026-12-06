@@ -8,9 +8,20 @@ export default function StudyLampCord() {
   const { isDark, toggle } = useTheme()
   const [pull, setPull] = useState(0)
   const [pulling, setPulling] = useState(false)
+  const [swaying, setSwaying] = useState(false)
   const dragRef = useRef({ active: false, startY: 0, maxDy: 0, pointerId: null })
   const suppressClickRef = useRef(false)
+  const swayTimerRef = useRef(null)
   const knobRef = useRef(null)
+
+  const triggerSway = () => {
+    setSwaying(false)
+    requestAnimationFrame(() => {
+      setSwaying(true)
+      if (swayTimerRef.current) window.clearTimeout(swayTimerRef.current)
+      swayTimerRef.current = window.setTimeout(() => setSwaying(false), 760)
+    })
+  }
 
   const handlePointerDown = (e) => {
     if (e.pointerType === 'mouse' && e.button !== 0) return
@@ -27,7 +38,6 @@ export default function StudyLampCord() {
     const d = dragRef.current
     if (!d.active || d.pointerId !== e.pointerId) return
     const rawDy = Math.max(0, e.clientY - d.startY)
-    // Rubber-band damping so pulling the cord feels like a real physical spring switch
     const dy = Math.min(MAX_PULL_PX, rawDy * 0.65)
     if (dy > d.maxDy) d.maxDy = dy
     setPull(dy)
@@ -59,12 +69,14 @@ export default function StudyLampCord() {
     }
 
     if (pulledEnough) {
+      triggerSway()
       toggle(knobRef.current || e)
     }
   }
 
   const handleClick = (e) => {
     if (suppressClickRef.current) return
+    triggerSway()
     toggle(knobRef.current || e)
   }
 
@@ -72,9 +84,21 @@ export default function StudyLampCord() {
 
   return (
     <div
-      className={`study-cord-wrap${isDark ? ' is-dark' : ''}${pulling ? ' is-pulling' : ''}`}
+      className={`study-cord-wrap${isDark ? ' is-dark' : ''}${pulling ? ' is-pulling' : ''}${swaying ? ' is-swaying' : ''}`}
       style={{ '--cord-pull': `${pull}px` }}
     >
+      <div className="study-lamp-fixture" aria-hidden="true">
+        <span className="study-lamp-stem" />
+        <svg className="study-lamp-shade" viewBox="0 0 44 20" width="44" height="20" fill="none">
+          <path
+            className="study-lamp-shade-body"
+            d="M15 2 C15 1, 29 1, 29 2 L41 16 C41.6 16.8, 41 18, 39.8 18 L4.2 18 C3 18, 2.4 16.8, 3 16 Z"
+          />
+          <ellipse className="study-lamp-bulb" cx="22" cy="17.5" rx="9" ry="2.2" />
+        </svg>
+        <span className="study-lamp-spill" />
+      </div>
+
       <span className="study-cord-line" aria-hidden="true" />
       <button
         ref={knobRef}

@@ -102,6 +102,12 @@ function ToolStage({ kind }) {
               <circle cx="164" cy="11" r="2.3" fill="var(--accent)" opacity="0.9" />
             </g>
           </g>
+          <g className="tree-fireflies" aria-hidden="true">
+            <circle className="tree-firefly tree-firefly-1" cx="44" cy="40" r="2.1" fill="#FDE08D" />
+            <circle className="tree-firefly tree-firefly-2" cx="144" cy="48" r="1.8" fill="#F9C97C" />
+            <circle className="tree-firefly tree-firefly-3" cx="84" cy="14" r="1.6" fill="#FFE8A3" />
+            <circle className="tree-firefly tree-firefly-4" cx="166" cy="30" r="1.9" fill="#FDE08D" />
+          </g>
         </svg>
       </div>
     )
@@ -111,7 +117,8 @@ function ToolStage({ kind }) {
     return (
       <div className="tool-stage tool-stage-stars" aria-hidden="true">
         <svg className="tool-svg-stars" viewBox="0 0 220 92" fill="none">
-          <ellipse cx="110" cy="46" rx="86" ry="34" fill="var(--stage-star-ink, #2E3F5E)" opacity="0.09" />
+          <ellipse className="star-nebula" cx="110" cy="46" rx="86" ry="34" fill="var(--stage-star-ink, #2E3F5E)" opacity="0.09" />
+          <circle className="star-core-halo" cx="110" cy="46" r="18" fill="var(--accent)" opacity="0" />
           <circle className="star-orbit" cx="110" cy="46" r="28" stroke="var(--stage-star-ink, #2E3F5E)" strokeOpacity="0.28" strokeWidth="1" strokeDasharray="2 4" />
           <circle cx="110" cy="46" r="42" stroke="var(--stage-star-ink, #2E3F5E)" strokeOpacity="0.14" strokeWidth="1" />
           <g className="star-links" stroke="var(--stage-star-ink, #2E3F5E)" strokeWidth="1.1" strokeLinecap="round">
@@ -280,7 +287,8 @@ export default function Home({
         <div className="container hero-container">
           <p className="hero-vertical" aria-hidden="true">EXPLORE · LEARN · BUILD · SHIP</p>
           <svg className="hero-ink" viewBox="0 0 400 400" aria-hidden="true">
-            <path pathLength="1" d="M200 40 C320 30 380 150 300 260 S120 380 110 240 S150 90 240 120 S300 220 220 250" />
+            <path className="hero-ink-base" pathLength="1" d="M200 40 C320 30 380 150 300 260 S120 380 110 240 S150 90 240 120 S300 220 220 250" />
+            <path className="hero-ink-tracer" pathLength="1" d="M200 40 C320 30 380 150 300 260 S120 380 110 240 S150 90 240 120 S300 220 220 250" />
           </svg>
           <div className="hero-grid">
             <div className="hero-copy">
@@ -438,7 +446,16 @@ export default function Home({
                     </>
                   )}
                   {e.kind === 'page' && <span className="page-under" aria-hidden="true" />}
-                  <div className="tool-surface">
+                  <div
+                    className="tool-surface"
+                    onPointerMove={(ev) => {
+                      if (ev.pointerType !== 'mouse') return
+                      if (document.documentElement.dataset.theme !== 'dark') return
+                      const rect = ev.currentTarget.getBoundingClientRect()
+                      ev.currentTarget.style.setProperty('--card-mx', `${(ev.clientX - rect.left).toFixed(1)}px`)
+                      ev.currentTarget.style.setProperty('--card-my', `${(ev.clientY - rect.top).toFixed(1)}px`)
+                    }}
+                  >
                     <ToolStage kind={e.kind} />
                     <p className="exp-tag"><span className="exp-no">No.{String(i + 1).padStart(2, '0')}</span>{e.tag}</p>
                     <h3>{e.title}</h3>
