@@ -10,6 +10,21 @@
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-title" content="stone" />
     <meta name="theme-color" content="#FAF7F2" />
+    <script>
+      (function () {
+        try {
+          var pref = localStorage.getItem('stone-theme-pref') || 'system';
+          var dark = pref === 'dark' || (pref !== 'light' && window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches);
+          var effective = dark ? 'dark' : 'light';
+          var root = document.documentElement;
+          root.dataset.theme = effective;
+          root.dataset.themePref = pref;
+          root.style.colorScheme = effective;
+          var meta = document.querySelector('meta[name="theme-color"]');
+          if (meta) meta.setAttribute('content', dark ? '#141210' : '#FAF7F2');
+        } catch (e) {}
+      })();
+    </script>
     <meta name="description" content="朱鑫垚（石头）的书桌一角。在北外读国际商务，闲下来看书、听播客，也用 AI 把生活与工作里的小念头做成能用的东西。" />
     <meta name="author" content="朱鑫垚 Xinyao Zhu" />
     <title>stone · 为 AI 世界留一点人味</title>

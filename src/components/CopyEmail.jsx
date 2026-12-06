@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { playSoftTap } from '../lib/sound'
 
 export default function CopyEmail({email}) {
   const [status,setStatus]=useState('')
@@ -19,6 +20,7 @@ export default function CopyEmail({email}) {
           if(!document.execCommand('copy'))throw new Error('Copy unavailable')
         } finally {field.remove();previous?.focus({preventScroll:true})}
       }
+      playSoftTap()
       setStatus('邮箱已复制，期待来信')
     } catch {setStatus('未能自动复制，请长按邮箱地址复制。')}
     finally {setBusy(false)}

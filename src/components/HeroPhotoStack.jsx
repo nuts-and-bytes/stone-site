@@ -1,44 +1,49 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { ghUrl } from '../config'
+import { playPaperFlip } from '../lib/sound'
 
 const BASE = import.meta.env.BASE_URL
 
-const photos = [
+export const HERO_PHOTOS = [
   {
     id: 'health',
+    slug: 'health',
     src: `${BASE}shots/health-heystone.webp`,
     alt: '懂点健康网站首页：用图解、动画和证据真正懂点健康',
     caption: '懂点健康 · 用图解与证据懂点健康',
     href: 'https://health.heystone.site/',
-    linkLabel: '打开懂点健康，体验谣言法庭与身体百科',
+    linkLabel: '查看懂点健康作品详情',
   },
   {
     id: 'youdang',
+    slug: 'youdang',
     src: `${BASE}shots/youdang.png`,
     alt: '游荡集网站预览：海浪背景与播客精读主题',
     caption: '游荡集 · 把播客读成一本书',
     href: 'https://youdang.heystone.site/',
-    linkLabel: '打开游荡集，阅读播客精读',
+    linkLabel: '查看游荡集作品详情',
   },
   {
     id: 'quest',
+    slug: 'product-quest',
     src: `${BASE}media/quest-island-poster.jpg`,
     alt: 'Product Quest 星火岛的游戏实景',
     caption: 'Product Quest · 星火岛实景',
     href: ghUrl('Product-quest/'),
-    linkLabel: '新窗口打开 Product Quest 星火岛',
+    linkLabel: '查看 Product Quest 作品详情',
   },
   {
     id: 'research',
+    slug: 'research',
     src: `${BASE}shots/research-edition.webp`,
     alt: 'Research Edition 首页：AI 产业长文与报告',
     caption: 'Research Edition · 深度阅读室',
     href: 'https://read.heystone.site',
-    linkLabel: '打开 Research Edition 深度阅读室',
+    linkLabel: '查看 Research Edition 作品详情',
   },
 ]
 
-const COUNT = photos.length
+const COUNT = HERO_PHOTOS.length
 const DRAG_DEADZONE_PX = 4
 const FLICK_VELOCITY = 0.18
 
@@ -68,18 +73,18 @@ function getPoses(isMobile) {
   }
 }
 
-export default function HeroPhotoStack() {
+export default function HeroPhotoStack({ activePhotoId = null, onActiveChange = null, onOpenWork = null }) {
   const [index, setIndex] = useState(0)
 
   const indexRef = useRef(0)
   const stageRef = useRef(null)
   const cardRefs = useRef([])
-  const animsRef = useRef({}) // idx -> Animation
+  const animsRef = useRef({})
   const suppressClickRef = useRef(false)
 
   const dragRef = useRef({
     active: false,
-    locked: null, // 'x' | 'y' | null
+    locked: null,
     pointerId: null,
     startX: 0,
     startY: 0,
@@ -127,11 +132,11 @@ export default function HeroPhotoStack() {
     }
   }, [])
 
-  const animateFlip = useCallback(
-    (delta, fromState = null) => {
+  const animateToIndex = useCallback(
+    (nextIdx, dir = 1, fromState = null, silent = false) => {
       const currentIdx = indexRef.current
-      const dir = delta >= 0 ? 1 : -1
-      const nextIdx = (currentIdx + delta + COUNT) % COUNT
+      if (nextIdx === currentIdx) return
+
       const isMobile = typeof window !== 'undefined' && window.innerWidth <= 640
       const reduced =
         typeof window !== 'undefined' &&
@@ -139,6 +144,8 @@ export default function HeroPhotoStack() {
 
       indexRef.current = nextIdx
       setIndex(nextIdx)
+      onActiveChange?.(HERO_PHOTOS[nextIdx].id)
+      if (!silent) playPaperFlip()
 
       if (reduced || typeof window === 'undefined') {
         clearCardInlineStyles()
@@ -180,7 +187,6 @@ export default function HeroPhotoStack() {
           delete animsRef.current[currentIdx]
           outEl.style.zIndex = ''
           outEl.style.pointerEvents = ''
-          // Softly fade into the resting back/mid edge without flying backwards
           if (outEl.animate) {
             const settleOpacity = dir > 0 ? 0.86 : 0.94
             const fade = outEl.animate([{ opacity: 0 }, { opacity: settleOpacity }], {
@@ -218,8 +224,28 @@ export default function HeroPhotoStack() {
         }
       }
     },
-    [cancelCardAnim, clearCardInlineStyles]
+    [cancelCardAnim, clearCardInlineStyles, onActiveChange]
   )
+
+  const animateFlip = useCallback(
+    (delta, fromState = null) => {
+      const currentIdx = indexRef.current
+      const dir = delta >= 0 ? 1 : -1
+      const nextIdx = (currentIdx + delta + COUNT) % COUNT
+      animateToIndex(nextIdx, dir, fromState, false)
+    },
+    [animateToIndex]
+  )
+
+  useEffect(() => {
+    if (!activePhotoId) return
+    const targetIdx = HERO_PHOTOS.findIndex((p) => p.id === activePhotoId)
+    if (targetIdx >= 0 && targetIdx !== indexRef.current) {
+      const forwardDist = (targetIdx - indexRef.current + COUNT) % COUNT
+      const dir = forwardDist <= COUNT / 2 ? 1 : -1
+      animateToIndex(targetIdx, dir, null, true)
+    }
+  }, [activePhotoId, animateToIndex])
 
   const step = useCallback(
     (delta) => {
@@ -310,7 +336,7 @@ export default function HeroPhotoStack() {
               stage.releasePointerCapture(pointerId)
             }
           } catch {
-            // Ignore if already released
+            // Ignore
           }
         }
       }
@@ -330,7 +356,6 @@ export default function HeroPhotoStack() {
       const inTransform = incomingEl?.style.transform || ''
       const inOpacity = incomingEl?.style.opacity ? parseFloat(incomingEl.style.opacity) : undefined
 
-      // Clear inline drag transforms immediately; Web Animations API takes over on the same frame
       clearCardInlineStyles()
 
       const stageWidth = stage?.offsetWidth || 360
@@ -347,7 +372,6 @@ export default function HeroPhotoStack() {
           vx,
         })
       } else {
-        // Crisp spring-back from the exact release coordinates
         const poses = getPoses(isMobile)
         if (frontEl && frontTransform && frontEl.animate) {
           cancelCardAnim(frontIdx)
@@ -393,7 +417,6 @@ export default function HeroPhotoStack() {
     const nextIdx = (currentIdx + 1) % COUNT
     const prevIdx = (currentIdx - 1 + COUNT) % COUNT
 
-    // Cancel any in-flight animations on the interactive cards so drag grabs immediately
     cancelCardAnim(currentIdx)
     cancelCardAnim(nextIdx)
     cancelCardAnim(prevIdx)
@@ -438,7 +461,7 @@ export default function HeroPhotoStack() {
         try {
           stage.setPointerCapture(e.pointerId)
         } catch {
-          // Ignore on unsupported browsers
+          // Ignore
         }
       }
     }
@@ -485,7 +508,39 @@ export default function HeroPhotoStack() {
     }
   }
 
-  const current = photos[index]
+  const handleCardHoverMove = (e, isFront) => {
+    if (!isFront || e.pointerType !== 'mouse' || dragRef.current.active) return
+    if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return
+    const inner = e.currentTarget.querySelector('.hero-photo-tilt')
+    if (!inner) return
+    const rect = e.currentTarget.getBoundingClientRect()
+    const px = Math.max(0, Math.min(1, (e.clientX - rect.left) / rect.width))
+    const py = Math.max(0, Math.min(1, (e.clientY - rect.top) / rect.height))
+    const rx = ((0.5 - py) * 5.2).toFixed(2)
+    const ry = ((px - 0.5) * 6.4).toFixed(2)
+    inner.style.setProperty('--tilt-rx', `${rx}deg`)
+    inner.style.setProperty('--tilt-ry', `${ry}deg`)
+    inner.style.setProperty('--sheen-x', `${(px * 100).toFixed(1)}%`)
+    inner.style.setProperty('--sheen-y', `${(py * 100).toFixed(1)}%`)
+    inner.style.setProperty('--sheen-o', '1')
+  }
+
+  const handleCardHoverLeave = (e) => {
+    const inner = e.currentTarget.querySelector('.hero-photo-tilt')
+    if (!inner) return
+    inner.style.setProperty('--tilt-rx', '0deg')
+    inner.style.setProperty('--tilt-ry', '0deg')
+    inner.style.setProperty('--sheen-o', '0')
+  }
+
+  const handleCaptionClick = (e, photo) => {
+    if (!onOpenWork) return
+    if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) return
+    e.preventDefault()
+    onOpenWork(photo.slug, e.currentTarget)
+  }
+
+  const current = HERO_PHOTOS[index]
 
   return (
     <figure className="hero-shot hero-stack in-3" onKeyDown={handleKeyDown}>
@@ -498,13 +553,12 @@ export default function HeroPhotoStack() {
         onPointerCancel={handlePointerCancel}
         onLostPointerCapture={handleLostPointerCapture}
       >
-        {/* 静态占位撑开高度，保证所有真实卡片始终 position: absolute，切换零回流 */}
         <div className="hero-stack-sizer" aria-hidden="true">
           <div className="hero-stack-sizer-media" />
           <div className="hero-stack-sizer-caption" />
         </div>
 
-        {photos.map((photo, i) => {
+        {HERO_PHOTOS.map((photo, i) => {
           const offset = (i - index + COUNT) % COUNT
           const isFront = offset === 0
           const isMid = offset === 1
@@ -527,6 +581,8 @@ export default function HeroPhotoStack() {
               }}
               className={`hero-stack-card ${roleClass}`}
               aria-hidden={!isFront}
+              onPointerMove={(e) => handleCardHoverMove(e, isFront)}
+              onPointerLeave={handleCardHoverLeave}
               onClick={
                 isMid
                   ? () => step(1)
@@ -535,54 +591,56 @@ export default function HeroPhotoStack() {
                     : undefined
               }
             >
-              <button
-                type="button"
-                className="hero-photo-flip"
-                onClick={isFront ? handlePhotoClick : undefined}
-                tabIndex={isFront ? 0 : -1}
-                aria-label={
-                  isFront
-                    ? `当前第 ${index + 1} 张，共 ${COUNT} 张作品照：${photo.caption}。点击或左右轻扫翻看下一张`
-                    : undefined
-                }
-              >
-                <span className="hero-photo-frame">
-                  <img
-                    src={photo.src}
-                    sizes="(max-width: 900px) 92vw, 440px"
-                    alt={isFront ? photo.alt : ''}
-                    width="1280"
-                    height="720"
-                    loading="eager"
-                    decoding="async"
-                    draggable={false}
-                  />
-                </span>
-              </button>
-
-              <figcaption className="hero-stack-caption">
-                <a
-                  className="hero-caption-link"
-                  href={photo.href}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  tabIndex={isFront ? 0 : -1}
-                  aria-label={photo.linkLabel}
-                >
-                  <span>{photo.caption}</span>
-                  <span aria-hidden="true"> ↗</span>
-                </a>
+              <div className="hero-photo-tilt">
                 <button
                   type="button"
-                  className="hero-flip-btn"
+                  className="hero-photo-flip"
+                  onClick={isFront ? handlePhotoClick : undefined}
                   tabIndex={isFront ? 0 : -1}
-                  onClick={() => step(1)}
-                  aria-label={`翻看下一张作品照（当前第 ${index + 1} 张，共 ${COUNT} 张）`}
+                  aria-label={
+                    isFront
+                      ? `当前第 ${index + 1} 张，共 ${COUNT} 张作品照：${photo.caption}。点击或左右轻扫翻看下一张`
+                      : undefined
+                  }
                 >
-                  <span className="hero-flip-count">{i + 1}/{COUNT}</span>
-                  <span className="hero-flip-label">翻一张</span>
+                  <span className="hero-photo-frame">
+                    <img
+                      src={photo.src}
+                      sizes="(max-width: 900px) 92vw, 440px"
+                      alt={isFront ? photo.alt : ''}
+                      width="1280"
+                      height="720"
+                      loading="eager"
+                      decoding="async"
+                      draggable={false}
+                    />
+                    <span className="hero-photo-sheen" aria-hidden="true" />
+                  </span>
                 </button>
-              </figcaption>
+
+                <figcaption className="hero-stack-caption">
+                  <a
+                    className="hero-caption-link"
+                    href={`/works/${photo.slug}`}
+                    tabIndex={isFront ? 0 : -1}
+                    aria-label={photo.linkLabel}
+                    onClick={(e) => handleCaptionClick(e, photo)}
+                  >
+                    <span>{photo.caption}</span>
+                    <span aria-hidden="true"> ↗</span>
+                  </a>
+                  <button
+                    type="button"
+                    className="hero-flip-btn"
+                    tabIndex={isFront ? 0 : -1}
+                    onClick={() => step(1)}
+                    aria-label={`翻看下一张作品照（当前第 ${index + 1} 张，共 ${COUNT} 张）`}
+                  >
+                    <span className="hero-flip-count">{i + 1}/{COUNT}</span>
+                    <span className="hero-flip-label">翻一张</span>
+                  </button>
+                </figcaption>
+              </div>
             </div>
           )
         })}

@@ -4,6 +4,7 @@ import {internalRoute,navigate} from '../src/lib/navigation.js'
 function click(href,extra={}){return {button:0,target:{closest:()=>({href,target:'',hasAttribute:()=>false})},...extra}}
 test('internal links stay in the app but external links and modified clicks retain browser behavior',()=>{
  assert.equal(internalRoute(click('https://heystone.site/moments'),'https://heystone.site').pathname,'/moments')
+ assert.equal(internalRoute(click('https://heystone.site/works/product-quest'),'https://heystone.site').pathname,'/works/product-quest')
  assert.equal(internalRoute(click('https://heystone.site/#cases'),'https://heystone.site').hash,'#cases')
  assert.equal(internalRoute(click('https://x.com/intent/tweet'),'https://heystone.site'),null)
  assert.equal(internalRoute(click('https://heystone.site/moments',{metaKey:true}),'https://heystone.site'),null)
