@@ -11,6 +11,7 @@ import { WORKS, WORK_FILTERS } from '../data/works'
 import { blogUrl, ghUrl } from '../config'
 import { playSoftTap } from '../lib/sound'
 import { useTimeGreeting } from '../lib/greeting'
+import { useTheme } from '../lib/theme'
 
 /* ---------- 数据 ---------- */
 
@@ -202,6 +203,7 @@ export default function Home({
   const [activePhotoId, setActivePhotoId] = useState('health')
   const [workFilter, setWorkFilter] = useState('全部')
   const [toolFilter, setToolFilter] = useState('全部')
+  const { isDark } = useTheme()
   const greeting = useTimeGreeting()
 
   const openWork = (slug, triggerEl = null) => {
@@ -394,7 +396,7 @@ export default function Home({
 
           <div className="works-gallery">
             {visibleWorks.map((work) => (
-              <WorkCard key={work.slug} work={work} onOpen={openWork} />
+              <WorkCard key={work.slug} work={work} isDark={isDark} onOpen={openWork} />
             ))}
           </div>
         </div>
@@ -545,6 +547,7 @@ export default function Home({
 
       <WorkModal
         slug={workSlug}
+        isDark={isDark}
         onSelect={(slug) => onSelectWork?.(slug)}
         onClose={(redirectHref) => onCloseWork?.(redirectHref)}
       />

@@ -4,26 +4,32 @@ import AmbientMotionPlate from './AmbientMotionPlate'
 import HuntlineResumeDemo from './HuntlineResumeDemo'
 import HuntlineProgress from './HuntlineProgress'
 import LoadingScene from './LoadingScene'
-import { playPaperFlip } from '../lib/sound'
+import { playPaperFlip, playSoftTap } from '../lib/sound'
 
-export default function WorkModal({ slug, onSelect, onClose }) {
+export default function WorkModal({ slug, onSelect, onClose, isDark = false }) {
   const dialogRef = useRef(null)
   const bodyRef = useRef(null)
   const [questLoaded, setQuestLoaded] = useState(false)
   const [questFrameReady, setQuestFrameReady] = useState(false)
+  const [stageView, setStageView] = useState('real')
 
   const index = slug ? getWorkIndexBySlug(slug) : -1
   const work = index >= 0 ? WORKS[index] : null
   const prevWork = index >= 0 ? WORKS[(index - 1 + WORKS.length) % WORKS.length] : null
   const nextWork = index >= 0 ? WORKS[(index + 1) % WORKS.length] : null
 
+  const hasDualStage = Boolean(work && work.media?.av1 && (work.hasHuntlineDemo || work.realMedia))
+
   useEffect(() => {
     setQuestLoaded(false)
     setQuestFrameReady(false)
+    // 首页展示原实机卡时（例如白天的懂点健康）→ 弹窗默认呈现暗夜微距短片；首页已在播短片时 → 弹窗默认看实机/互动演示
+    const cardShowsFilm = Boolean(work?.media?.av1) && (!work?.nightFilmOnly || isDark)
+    setStageView(cardShowsFilm ? 'real' : 'film')
     if (bodyRef.current) {
       bodyRef.current.scrollTop = 0
     }
-  }, [slug])
+  }, [slug, isDark, work])
 
   useEffect(() => {
     if (!questLoaded || questFrameReady) return
@@ -154,12 +160,58 @@ export default function WorkModal({ slug, onSelect, onClose }) {
               </div>
             </div>
 
-            <div className="work-modal-stage" style={{ '--tone-l': work.toneLight, '--tone-d': work.toneDark }}>
-              {work.hasHuntlineDemo && (
+            <div
+              className={`work-modal-stage${hasDualStage && stageView === 'film' ? ' is-film-stage' : ''}`}
+              style={{
+                '--tone-l': hasDualStage && stageView === 'film' ? '#151413' : work.toneLight,
+                '--tone-d': hasDualStage && stageView === 'film' ? '#0B0A09' : work.toneDark,
+              }}
+            >
+              {hasDualStage && (
+                <div className="modal-stage-switch" role="group" aria-label="切换展示视角">
+                  <button
+                    type="button"
+                    className={`modal-stage-btn${stageView === 'film' ? ' is-active' : ''}`}
+                    aria-pressed={stageView === 'film'}
+                    onClick={() => {
+                      playSoftTap()
+                      setStageView('film')
+                    }}
+                  >
+                    微距短片
+                  </button>
+                  <button
+                    type="button"
+                    className={`modal-stage-btn${stageView === 'real' ? ' is-active' : ''}`}
+                    aria-pressed={stageView === 'real'}
+                    onClick={() => {
+                      playSoftTap()
+                      setStageView('real')
+                    }}
+                  >
+                    {work.hasHuntlineDemo ? '互动演示' : '实机原界面'}
+                  </button>
+                </div>
+              )}
+
+              {work.hasHuntlineDemo && (!hasDualStage || stageView === 'real') && (
                 <div className="work-modal-huntline">
                   <HuntlineResumeDemo />
                   <HuntlineProgress />
                 </div>
+              )}
+
+              {work.hasHuntlineDemo && hasDualStage && stageView === 'film' && (
+                <figure className="plate site-preview work-modal-plate work-modal-film-plate">
+                  <AmbientMotionPlate
+                    av1Src={work.media.av1}
+                    h264Src={work.media.h264}
+                    poster={work.media.poster}
+                    aspectRatio={work.media.aspectRatio}
+                    alt={work.media.alt}
+                  />
+                  <figcaption>{work.media.caption}</figcaption>
+                </figure>
               )}
 
               {work.hasQuestPlayable && (
@@ -211,22 +263,27 @@ export default function WorkModal({ slug, onSelect, onClose }) {
                 </figure>
               )}
 
-              {!work.hasHuntlineDemo && !work.hasQuestPlayable && work.media && (
-                <figure className="plate site-preview work-modal-plate">
-                  <a href={work.liveUrl} target="_blank" rel="noopener noreferrer" aria-label={`打开 ${work.title}`}>
-                    <AmbientMotionPlate
-                      src={work.media.video}
-                      av1Src={work.media.av1}
-                      h264Src={work.media.h264}
-                      poster={work.media.poster}
-                      aspectRatio={work.media.aspectRatio}
-                      url={work.artifactType === 'reading' ? work.folioLabel : null}
-                      alt={work.media.alt}
-                    />
-                  </a>
-                  <figcaption>{work.media.caption}</figcaption>
-                </figure>
-              )}
+              {!work.hasHuntlineDemo && !work.hasQuestPlayable && work.media && (() => {
+                const activeMedia = hasDualStage && stageView === 'real' ? work.realMedia : work.media
+                const isFilm = hasDualStage && stageView === 'film'
+                return (
+                  <figure className={`plate site-preview work-modal-plate${isFilm ? ' work-modal-film-plate' : ''}`}>
+                    <a href={work.liveUrl} target="_blank" rel="noopener noreferrer" aria-label={`打开 ${work.title}`}>
+                      <AmbientMotionPlate
+                        key={`${work.slug}-${stageView}`}
+                        src={activeMedia.video}
+                        av1Src={activeMedia.av1}
+                        h264Src={activeMedia.h264}
+                        poster={activeMedia.poster}
+                        aspectRatio={activeMedia.aspectRatio}
+                        url={work.artifactType === 'reading' ? work.folioLabel : (!isFilm ? activeMedia.url : null)}
+                        alt={activeMedia.alt}
+                      />
+                    </a>
+                    <figcaption>{activeMedia.caption}</figcaption>
+                  </figure>
+                )
+              })()}
             </div>
 
             <div className="work-modal-grid">

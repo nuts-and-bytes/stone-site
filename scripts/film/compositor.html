@@ -68,9 +68,10 @@
         return length(max(q, 0.0)) + min(max(q.x, q.y), 0.0) - r;
       }
 
-      void main() {
+      void shadeRay(vec2 pxOffset, out vec3 outCol, out float outDepth) {
         float aspect = uRes.x / uRes.y;
-        vec2 ndc = vUv * 2.0 - 1.0;
+        vec2 uv = vUv + pxOffset / uRes;
+        vec2 ndc = uv * 2.0 - 1.0;
         vec3 ro = uCamPos;
         vec3 rd = normalize(
           uCamFwd +
@@ -80,7 +81,7 @@
 
         vec2 halfSize = uScreenSize * 0.5;
         // Background ultra-deep void
-        vec3 col = vec3(0.0005, 0.0005, 0.0006);
+        vec3 col = vec3(0.0004, 0.0004, 0.0005);
         float hitDepth = 4200.0;
 
         // 1. Intersect desk plane z = uDeskZ
@@ -90,24 +91,23 @@
             vec2 dp = ro.xy + rd.xy * td;
             hitDepth = td;
 
-            // Desk surface color (ultra-deep obsidian for dark UI, rich matte dark walnut for light UI)
             vec3 deskBase = uDeskBase;
 
             // Subtle warm spill onto desk near lamp/screen
-            vec2 lampCenter = uFocusPt + vec2(-260.0, -200.0);
+            vec2 lampCenter = uFocusPt + vec2(-260.0, 200.0);
             float lampDist = length(dp - lampCenter);
             float deskWarm = exp(-(lampDist * lampDist) / (680.0 * 680.0));
-            vec3 deskCol = deskBase + uWarmTint * 0.28 * deskWarm;
+            vec3 deskCol = deskBase + uWarmTint * 0.24 * deskWarm;
 
             // Soft contact shadow cast by floating glass screen onto z=-36 desk
             float dBox = sdRoundedBox(dp, halfSize + vec2(8.0), uCornerRadius + 8.0);
             float contactShadow = smoothstep(-28.0, 96.0, dBox);
             float innerShadow = smoothstep(-10.0, 26.0, dBox);
-            deskCol *= mix(0.08, 1.0, contactShadow * 0.72 + innerShadow * 0.28);
+            deskCol *= mix(0.05, 1.0, contactShadow * 0.72 + innerShadow * 0.28);
 
             // Faint glossy bounce from screen bottom/edges
-            float edgeGlow = exp(-max(dBox, 0.0) / 85.0) * 0.0045;
-            deskCol += vec3(0.7, 0.62, 0.56) * edgeGlow;
+            float edgeGlow = exp(-max(dBox, 0.0) / 80.0) * 0.0038;
+            deskCol += vec3(0.72, 0.60, 0.52) * edgeGlow;
 
             col = deskCol;
           }
@@ -121,32 +121,33 @@
             float sd = sdRoundedBox(sp, halfSize, uCornerRadius);
             if (sd <= 0.8) {
               float edgeAA = smoothstep(0.8, -0.8, sd);
-              // Map screen plane pt -> texture UV (y flipped so +Y is top in UI)
+              // Map screen plane pt -> texture UV (+Y is top in UI)
               vec2 uiUv = vec2(
                 (sp.x + halfSize.x) / uScreenSize.x,
                 1.0 - (sp.y + halfSize.y) / uScreenSize.y
               );
 
-              // Sample linear color from SRGB8_ALPHA8 texture
-              vec3 uiCol = texture(uUiTex, clamp(uiUv, 0.0, 1.0)).rgb;
+              // Sample linear color from SRGB8_ALPHA8 texture with slight sharpening bias (-0.35)
+              vec3 uiCol = texture(uUiTex, clamp(uiUv, 0.0, 1.0), -0.35).rgb;
 
-              uiCol = max(uiCol - vec3(0.0004), vec3(0.0));
+              // Crush tiny stray lift so deep charcoal/obsidian stays pitch black
+              uiCol = max(uiCol - vec3(0.00035), vec3(0.0));
               uiCol *= uUiGain;
 
-              // Warm lamp/window light spot centered (-260, -200pt) relative to focal point, radius ~620pt
-              vec2 spotCenter = uFocusPt + vec2(-260.0, -200.0);
+              // Warm light spot centered top-left (-260, +200pt) of focal point, radius ~620pt
+              vec2 spotCenter = uFocusPt + vec2(-260.0, 200.0);
               float dSpot = length(sp - spotCenter) / 620.0;
-              float warmSpot = pow(clamp(1.0 - dSpot * dSpot, 0.0, 1.0), 2.4);
+              float warmSpot = pow(clamp(1.0 - dSpot * dSpot, 0.0, 1.0), 2.5);
               vec3 warmTint = uWarmTint * warmSpot;
 
               // Fresnel sheen on glass: pow(1 - N·V, 4)
               vec3 N = vec3(0.0, 0.0, 1.0);
               vec3 V = normalize(-rd);
               float fresnel = pow(1.0 - max(dot(N, V), 0.0), 4.0);
-              vec3 fresnelCol = vec3(0.022, 0.020, 0.019) * fresnel;
+              vec3 fresnelCol = vec3(0.020, 0.018, 0.017) * fresnel;
 
               // 1.6pt crisp bevel/rim specular around rounded glass perimeter
-              float rimMask = smoothstep(-2.8, -1.1, sd) * smoothstep(0.6, -0.5, sd);
+              float rimMask = smoothstep(-2.4, -0.9, sd) * smoothstep(0.5, -0.4, sd);
               float rimGrad = 0.55 + 0.45 * clamp((-sp.x / halfSize.x + sp.y / halfSize.y) * 0.5 + 0.5, 0.0, 1.0);
               vec3 rimCol = uRimColor * rimMask * rimGrad;
 
@@ -159,7 +160,28 @@
           }
         }
 
-        fragColor = vec4(col, hitDepth);
+        outCol = col;
+        outDepth = hitDepth;
+      }
+
+      void main() {
+        // 4x Rotated Grid Super-Sampling (RGSS) for razor-sharp 1px hairlines & CJK typography
+        const vec2 OFF[4] = vec2[4](
+          vec2(-0.375, -0.125),
+          vec2( 0.125, -0.375),
+          vec2( 0.375,  0.125),
+          vec2(-0.125,  0.375)
+        );
+        vec3 sumCol = vec3(0.0);
+        float minDepth = 4200.0;
+        for (int i = 0; i < 4; i++) {
+          vec3 c;
+          float d;
+          shadeRay(OFF[i], c, d);
+          sumCol += c;
+          minDepth = min(minDepth, d);
+        }
+        fragColor = vec4(sumCol * 0.25, minDepth);
       }
     `
 
@@ -192,12 +214,15 @@
         float centerDepth = center.a;
         float centerCoc = computeCocPx(centerDepth);
 
-        // Max gather radius (allow slightly larger foreground bleed when bokehScale rises)
         float maxBlurPx = uRes.x * 0.045;
-        float gatherRadius = clamp(max(centerCoc, uRes.x * 0.018 * uBokehScale), 1.5, maxBlurPx);
+        // If center is tack-sharp, only gather when bokehScale > 1.05 or foreground blur can reach it
+        float gatherRadius = clamp(max(centerCoc, uRes.x * 0.015 * uBokehScale), 1.5, maxBlurPx);
 
-        vec3 accum = center.rgb * 1.0;
-        float wSum = 1.0;
+        // Smooth energy-balanced weight so transition across ±1.2% focus boundary has zero pinch on 1px lines
+        float centerOut = smoothstep(0.35, 1.8, centerCoc);
+        float centerWeight = mix(1.0, 1.0 / (1.0 + centerCoc * 0.035), centerOut);
+        vec3 accum = center.rgb * centerWeight;
+        float wSum = centerWeight;
 
         vec2 pxToUv = 1.0 / uRes;
         float invN = 1.0 / float(TAPS);
@@ -211,22 +236,28 @@
           vec2 offsetUv = vec2(cos(angle), sin(angle)) * rPx * pxToUv;
           vec2 tapUv = clamp(vUv + offsetUv, vec2(0.001), vec2(0.999));
 
-          // Select mip level smoothly from tap radius for creamy bokeh without noise
-          float mip = clamp(log2(max(1.0, rPx * 0.28)), 0.0, 4.5);
-          vec4 tap = textureLod(uSceneTex, tapUv, mip);
-          float tapCoc = computeCocPx(tap.a);
+          // Always read exact un-averaged depth from mip 0 to avoid screen/desk edge depth halos
+          float tapDepth = textureLod(uSceneTex, tapUv, 0.0).a;
+          float tapCoc = computeCocPx(tapDepth);
 
-          // Scatter-as-gather: sample contributes ONLY if its own blur circle covers this pixel
-          float cover = smoothstep(rPx - 2.4, rPx + 2.4, tapCoc);
+          // Select mip strictly from the tap's own blur radius (never pre-blur sharp taps!)
+          float mip = clamp(log2(max(1.0, tapCoc * 0.22)), 0.0, 4.0);
+          vec3 tapRgb = textureLod(uSceneTex, tapUv, mip).rgb;
 
-          // If background pixel is blurred, allow soft contribution; suppress sharp fg halo bleed
-          float bgAllow = (tap.a >= centerDepth - 2.0) ? smoothstep(rPx - 2.4, rPx + 2.4, centerCoc) : 0.0;
-          float w = max(cover, bgAllow * smoothstep(0.0, 3.0, tapCoc));
+          // Scatter-as-gather: a sharp pixel (tapCoc <= 0.35) NEVER smears onto its neighbors
+          float tapOut = smoothstep(0.35, 1.8, tapCoc);
+          float cover = tapOut * smoothstep(rPx - 0.9, rPx + 0.9, tapCoc);
 
-          // Slight energy conservation for larger CoC taps
-          w *= 1.0 / (1.0 + tapCoc * 0.015);
+          // Background gather only when center itself is genuinely out of focus
+          float bgAllow = (tapDepth >= centerDepth - 2.0)
+            ? centerOut * smoothstep(rPx - 0.9, rPx + 0.9, centerCoc) * tapOut
+            : 0.0;
 
-          accum += tap.rgb * w;
+          float w = max(cover, bgAllow);
+          // Energy conservation weighted by bokeh disk area
+          w *= 1.0 / (1.0 + tapCoc * 0.035);
+
+          accum += tapRgb * w;
           wSum += w;
         }
 
@@ -291,11 +322,11 @@
       void main() {
         vec3 col = textureLod(uDofTex, vUv, 0.0).rgb;
 
-        // Multi-level mip bloom (mip 3, 5, 7)
+        // Multi-level mip bloom (mip 3, 5, 7) — luminous text & accent halation without washing fine strokes
         vec3 bloom3 = sampleMipBloom(vUv, 3.0);
         vec3 bloom5 = sampleMipBloom(vUv, 5.0);
         vec3 bloom7 = sampleMipBloom(vUv, 7.0);
-        col += (bloom3 * 0.20 + bloom5 * 0.18 + bloom7 * 0.14) * uBloomGain;
+        col += (bloom3 * 0.16 + bloom5 * 0.17 + bloom7 * 0.14) * uBloomGain;
 
         // Exposure
         col *= uExposure;
@@ -312,11 +343,11 @@
         // Convert to display sRGB before adding subtle perceptual film grain
         col = linearToSrgb(col);
 
-        // Per-frame seeded fine film grain
+        // Per-frame seeded fine film grain (attenuated in pitch shadows so blacks stay obsidian)
         vec2 grainCoord = floor(gl_FragCoord.xy) + vec2(uSeed * 137.3, uSeed * 293.7);
         float n = (hash12(grainCoord) + hash12(grainCoord + 19.19) - 1.0);
         float lum = dot(col, vec3(0.299, 0.587, 0.114));
-        float grainWeight = mix(0.65, 1.0, smoothstep(0.02, 0.35, lum)) * (1.0 - 0.42 * smoothstep(0.75, 1.0, lum));
+        float grainWeight = mix(0.28, 1.0, smoothstep(0.015, 0.22, lum)) * (1.0 - 0.45 * smoothstep(0.75, 1.0, lum));
         col = clamp(col + n * uGrain * grainWeight, 0.0, 1.0);
 
         fragColor = vec4(col, 1.0);

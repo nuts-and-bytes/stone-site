@@ -67,11 +67,14 @@ function HuntlineAppPreview() {
   )
 }
 
-function WorkArtifactFrame({ work }) {
-  if (work.hasHuntlineDemo && work.media?.av1) {
+function WorkArtifactFrame({ work, isDark = false }) {
+  const showFilm = Boolean(work.media?.av1) && (!work.nightFilmOnly || isDark)
+
+  if (work.hasHuntlineDemo && showFilm) {
     return (
       <div className="artifact-frame artifact-film artifact-film-dark">
         <AmbientMotionPlate
+          key={`${work.slug}-film`}
           av1Src={work.media.av1}
           h264Src={work.media.h264}
           poster={work.media.poster}
@@ -105,15 +108,42 @@ function WorkArtifactFrame({ work }) {
   }
 
   if (work.artifactType === 'app') {
+    if (showFilm) {
+      return (
+        <div className="artifact-frame artifact-app artifact-film artifact-film-dark">
+          <AmbientMotionPlate
+            key={`${work.slug}-film`}
+            av1Src={work.media.av1}
+            h264Src={work.media.h264}
+            poster={work.media.poster}
+            aspectRatio={work.media.aspectRatio}
+            alt={work.media.alt}
+            className="work-card-motion"
+          />
+        </div>
+      )
+    }
+
+    const real = work.realMedia || work.media
     return (
-      <div className="artifact-frame artifact-app artifact-film">
+      <div className="artifact-frame artifact-app artifact-app-real">
+        <div className="artifact-app-bar" aria-hidden="true">
+          <span className="artifact-app-dots">
+            <i />
+            <i />
+            <i />
+          </span>
+          <span className="artifact-app-tabs">
+            {(work.appTabs || [work.shortTitle]).map((tab, i) => (
+              <span key={tab} className={i === 0 ? 'is-on' : ''}>{tab}</span>
+            ))}
+          </span>
+        </div>
         <AmbientMotionPlate
-          src={work.media.video}
-          av1Src={work.media.av1}
-          h264Src={work.media.h264}
-          poster={work.media.poster}
-          aspectRatio={work.media.aspectRatio}
-          alt={work.media.alt}
+          key={`${work.slug}-real`}
+          src={real.video}
+          poster={real.poster}
+          alt={real.alt}
           className="work-card-motion"
         />
       </div>
@@ -137,7 +167,8 @@ function WorkArtifactFrame({ work }) {
   )
 }
 
-export default function WorkCard({ work, onOpen }) {
+export default function WorkCard({ work, onOpen, isDark = false }) {
+  const isDarkFilmWell = Boolean(work.media?.av1) && (!work.nightFilmOnly || isDark)
   const handleClick = (e) => {
     if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) return
     e.preventDefault()
@@ -154,8 +185,11 @@ export default function WorkCard({ work, onOpen }) {
 
   return (
     <article
-      className={`work-card work-card-${work.artifactType}${work.featured ? ' work-card-featured' : ''} rv`}
-      style={{ '--tone-l': work.toneLight, '--tone-d': work.toneDark }}
+      className={`work-card work-card-${work.artifactType}${work.featured ? ' work-card-featured' : ''}${isDarkFilmWell ? ' work-card-film-well' : ''} rv`}
+      style={{
+        '--tone-l': isDarkFilmWell ? '#151413' : work.toneLight,
+        '--tone-d': isDarkFilmWell ? '#0B0A09' : work.toneDark,
+      }}
     >
       <a
         href={`/works/${work.slug}`}
@@ -165,7 +199,7 @@ export default function WorkCard({ work, onOpen }) {
         aria-label={`查看项目详情：${work.title}`}
       >
         <div className="work-card-canvas">
-          <WorkArtifactFrame work={work} />
+          <WorkArtifactFrame work={work} isDark={isDark} />
         </div>
 
         <div className="work-card-meta">

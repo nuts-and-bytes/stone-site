@@ -58,35 +58,35 @@ const SCENES = {
   health: {
     html: path.join(__dirname, 'scenes/health.html'),
     outPrefix: 'health-film',
-    previewTimes: [2.45, 4.3, 7.4, 10.45],
+    previewTimes: [2.35, 4.3, 7.55, 10.65],
     posterTime: 4.3,
     dofGain: 0.21,
-    // Light warm-ivory UI studio grade: crisp ink & rich cream paper, never blown out, dark studio desk contrast
+    // Original Rex dark-glass macro grade: pitch obsidian desk, luminous crisp white type, subtle warm top-left spot
     grade: {
-      deskBase: [0.010, 0.009, 0.009],
-      warmTint: [0.044, 0.025, 0.010],
-      rimColor: [0.55, 0.48, 0.40],
-      uiGain: 0.92,
-      exposure: 1.06,
-      bloomThresh: 0.80,
-      bloomGain: 0.22,
-      vignette: 0.50,
-      grain: 0.030,
+      deskBase: [0.0010, 0.0010, 0.0012],
+      warmTint: [0.014, 0.0080, 0.0038],
+      rimColor: [0.20, 0.16, 0.125],
+      uiGain: 1.12,
+      exposure: 1.72,
+      bloomThresh: 0.22,
+      bloomGain: 0.82,
+      vignette: 0.56,
+      grain: 0.038,
     },
     beats: [
-      // Beat 1: Rumor claim "「跑步伤膝盖」" & tactile orange vote button press ("假的，反常识" + cursor)
-      { t: 0.0, targetX: -300, targetY: 145, focusX: -275, focusY: 165, distance: 700, elev: 54.2, azim: -17.2, roll: -3.0 },
-      { t: 2.5, targetX: -265, targetY: 58, focusX: -175, focusY: 44, distance: 685, elev: 53.6, azim: -17.0, roll: -3.0 },
-      // Beat 2: Verdict stamp "✓ 判为谣言 · 反常识" & reversal headline
-      { t: 3.4, targetX: -305, targetY: -35, focusX: -295, focusY: -32, distance: 668, elev: 53.2, azim: -16.6, roll: -3.0 },
-      { t: 5.0, targetX: -295, targetY: -40, focusX: -285, focusY: -38, distance: 672, elev: 53.4, azim: -16.8, roll: -3.0 },
-      // Beat 3: Meta-analysis chart bars (focus squarely on 休闲跑者 3.5% orange bar & 久坐人群 10.2%)
-      { t: 5.9, targetX: 295, targetY: 185, focusX: 330, focusY: 198, distance: 685, elev: 54.0, azim: -17.3, roll: -3.0 },
-      { t: 8.1, targetX: 310, targetY: 175, focusX: 345, focusY: 188, distance: 680, elev: 54.2, azim: -17.0, roll: -3.0 },
-      // Beat 4: JOSPT 2017 citation & streaming takeaway sentence ("循序渐进地跑，膝盖更可能越跑越结实。")
-      { t: 9.0, targetX: 285, targetY: -42, focusX: 300, focusY: -45, distance: 668, elev: 54.6, azim: -16.6, roll: -3.0 },
-      { t: 11.1, targetX: 295, targetY: -45, focusX: 310, focusY: -48, distance: 680, elev: 54.6, azim: -16.8, roll: -3.0 },
-      { t: 12.0, targetX: -300, targetY: 145, focusX: -275, focusY: 165, distance: 700, elev: 54.2, azim: -17.2, roll: -3.0 },
+      // Beat 1: Rumor claim "「跑步伤膝盖」" & tactile press on "[2] 假的，反常识"
+      { t: 0.0, targetX: -125, targetY: 115, focusX: -120, focusY: 125, distance: 675, elev: 54.0, azim: -16.4, roll: -3.0 },
+      { t: 2.35, targetX: -95, targetY: 28, focusX: -35, focusY: 26, distance: 650, elev: 53.6, azim: -16.2, roll: -3.0 },
+      // Beat 2: Verdict stamp "✓ 判为冤案 · 反常识" & reversal headline dead-center sharp
+      { t: 3.3, targetX: -155, targetY: -62, focusX: -175, focusY: -48, distance: 648, elev: 53.6, azim: -16.0, roll: -3.0 },
+      { t: 5.1, targetX: -145, targetY: -68, focusX: -165, focusY: -54, distance: 652, elev: 53.8, azim: -16.2, roll: -3.0 },
+      // Beat 3: Meta-analysis bars — focus straight across "休闲跑者", orange bar & "3.5%"
+      { t: 6.0, targetX: 365, targetY: 205, focusX: 415, focusY: 236, distance: 662, elev: 54.2, azim: -16.4, roll: -3.0 },
+      { t: 8.2, targetX: 375, targetY: 192, focusX: 420, focusY: 222, distance: 658, elev: 54.4, azim: -16.2, roll: -3.0 },
+      // Beat 4: Original knee cartilage anatomy plate + streaming clinical takeaway ("循序渐进地跑，膝盖更可能越跑越结实。")
+      { t: 9.0, targetX: 355, targetY: -182, focusX: 315, focusY: -186, distance: 654, elev: 54.6, azim: -16.0, roll: -3.0 },
+      { t: 11.15, targetX: 365, targetY: -188, focusX: 325, focusY: -192, distance: 664, elev: 54.8, azim: -16.2, roll: -3.0 },
+      { t: 12.0, targetX: -125, targetY: 115, focusX: -120, focusY: 125, distance: 675, elev: 54.0, azim: -16.4, roll: -3.0 },
     ],
   },
 }
@@ -153,9 +153,13 @@ function startAssetServer(dirs) {
                 ? 'text/html; charset=utf-8'
                 : ext === '.png'
                   ? 'image/png'
-                  : ext === '.js'
-                    ? 'application/javascript'
-                    : 'application/octet-stream'
+                  : ext === '.jpg' || ext === '.jpeg'
+                    ? 'image/jpeg'
+                    : ext === '.webp'
+                      ? 'image/webp'
+                      : ext === '.js'
+                        ? 'application/javascript'
+                        : 'application/octet-stream'
             res.writeHead(200, { 'Content-Type': mime, 'Cache-Control': 'no-store' })
             res.end(data)
             return
@@ -344,10 +348,12 @@ async function main() {
       deviceScaleFactor: 3,
       mobile: false,
     })
+    await uiPage.send('Page.bringToFront')
     const uiLoaded = uiPage.waitFor('Page.loadEventFired')
     await uiPage.send('Page.navigate', { url: `${origin}/film/scenes/${sceneName}.html` })
     await uiLoaded
-    await evalJson(uiPage, 'document.fonts.ready')
+    await evalJson(uiPage, 'document.fonts.ready.then(() => true)')
+    await evalJson(uiPage, 'Promise.all(Array.from(document.images).map(i => i.decode().catch(() => {}))).then(() => true)')
 
     // Configure WebGL2 compositor page
     await glPage.send('Emulation.setDeviceMetricsOverride', {

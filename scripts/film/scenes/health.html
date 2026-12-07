@@ -2,33 +2,40 @@
 <html lang="zh-CN">
 <head>
   <meta charset="UTF-8" />
-  <title>懂点健康 · 谣言法庭 HTML Twin (1280×800 Light UI)</title>
+  <title>懂点健康 · 暗夜循证工作台 HTML Twin (1280×800 Dark UI)</title>
   <style>
     * { margin: 0; padding: 0; box-sizing: border-box; }
     html, body {
       width: 1280px;
       height: 800px;
       overflow: hidden;
-      background: #f8f5ef;
-      color: #1c1917;
+      background: #060709;
+      color: #f4f4f6;
       font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "PingFang SC", "Hiragino Sans GB", sans-serif;
       -webkit-font-smoothing: antialiased;
+      font-feature-settings: "tnum" 1, "cv05" 1;
       user-select: none;
     }
 
     :root {
-      --paper: #f8f5ef;
-      --card: #ffffff;
-      --card-soft: #f3eee5;
-      --ink: #1c1917;
-      --ink-2: #57534e;
-      --ink-3: #8a837b;
-      --line: rgba(28, 25, 23, 0.12);
+      --bg: #060709;
+      --surface: #0b0d11;
+      --card: #101319;
+      --well: #090b0f;
+      --line: rgba(255, 255, 255, 0.085);
+      --line-strong: rgba(255, 255, 255, 0.16);
+      --line-soft: rgba(255, 255, 255, 0.045);
+      --ink: #f6f6f8;
+      --ink-2: #a8aeb8;
+      --ink-3: #686e7a;
+      --ink-4: #454a54;
       --mono: "SF Mono", ui-monospace, Menlo, monospace;
-      /* Single accent color: 懂点健康 signature tangerine orange */
-      --accent: #ea580c;
-      --accent-soft: rgba(234, 88, 12, 0.11);
-      --accent-border: rgba(234, 88, 12, 0.35);
+      /* Strict single accent color: warm clinical orange */
+      --accent: #f07638;
+      --accent-hi: #ff945c;
+      --accent-soft: rgba(240, 118, 56, 0.13);
+      --accent-border: rgba(240, 118, 56, 0.52);
+      --accent-glow: rgba(240, 118, 56, 0.28);
     }
 
     .app {
@@ -36,194 +43,458 @@
       width: 1280px;
       height: 800px;
       display: grid;
-      grid-template-rows: 60px 1fr;
-      background: var(--paper);
+      grid-template-rows: 46px 1fr 28px;
+      background: var(--bg);
     }
 
-    /* Top app navigation matching real health.heystone.site */
+    /* Top precision app bar */
     .topbar {
       display: flex;
       align-items: center;
       justify-content: space-between;
-      padding: 0 36px;
-      background: #ffffff;
-      border-bottom: 1.5px solid var(--ink);
+      padding: 0 18px;
+      background: #090b0f;
+      border-bottom: 1px solid var(--line);
+    }
+    .topbar-left {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+    }
+    .win-dots {
+      display: flex;
+      gap: 6px;
+    }
+    .win-dots i {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: rgba(255, 255, 255, 0.16);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      display: block;
+    }
+    .vsep {
+      width: 1px;
+      height: 14px;
+      background: var(--line);
     }
     .brand {
       display: flex;
       align-items: center;
-      gap: 10px;
-      font-size: 17px;
-      font-weight: 800;
-      letter-spacing: -0.01em;
+      gap: 8px;
+      font-size: 13px;
+      font-weight: 700;
+      letter-spacing: 0.01em;
       color: var(--ink);
     }
-    .brand-badge {
-      width: 24px;
-      height: 24px;
-      border-radius: 50%;
-      background: var(--accent);
-      border: 1.5px solid var(--ink);
+    .brand-mark {
+      width: 22px;
+      height: 22px;
+      border-radius: 6px;
+      overflow: hidden;
+      border: 1px solid var(--line-strong);
       display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      color: #fff;
-      font-size: 12px;
-      font-weight: 800;
+      flex-shrink: 0;
+      background: #14171f;
+    }
+    .brand-mark img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      filter: brightness(0.86) contrast(1.06);
+    }
+    .brand-sub {
+      font-family: var(--mono);
+      font-size: 10.5px;
+      letter-spacing: 0.08em;
+      color: var(--ink-3);
+      font-weight: 500;
     }
     .nav-tabs {
       display: flex;
-      gap: 24px;
-      font-size: 13.5px;
-      color: var(--ink-2);
-      font-weight: 500;
+      gap: 20px;
+      font-size: 12px;
+      color: var(--ink-3);
+      margin-left: 10px;
+    }
+    .nav-tabs span {
+      position: relative;
+      padding: 13px 0;
     }
     .nav-tabs .is-on {
       color: var(--ink);
-      font-weight: 700;
-      border-bottom: 2px solid var(--accent);
-      padding-bottom: 2px;
+      font-weight: 600;
     }
-    .nav-stats {
+    .nav-tabs .is-on::after {
+      content: "";
+      position: absolute;
+      left: 0;
+      right: 0;
+      bottom: -1px;
+      height: 1.5px;
+      background: rgba(255, 255, 255, 0.72);
+    }
+
+    .topbar-right {
       display: flex;
-      gap: 14px;
+      align-items: center;
+      gap: 12px;
       font-family: var(--mono);
-      font-size: 12px;
+      font-size: 11px;
+      color: var(--ink-3);
+    }
+    .search-pill {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 4px 10px;
+      border-radius: 6px;
+      background: rgba(255, 255, 255, 0.035);
+      border: 1px solid var(--line);
+      color: var(--ink-3);
+      font-size: 11px;
+    }
+    .kbd {
+      padding: 1px 5px;
+      border-radius: 4px;
+      background: rgba(255, 255, 255, 0.06);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      color: var(--ink-2);
+      font-size: 10px;
+    }
+    .stat-chip {
+      padding: 3px 8px;
+      border-radius: 5px;
+      background: rgba(255, 255, 255, 0.03);
+      border: 1px solid var(--line);
       color: var(--ink-2);
     }
-    .nav-stats strong {
-      color: var(--accent);
+    .stat-chip b {
+      color: var(--ink);
+      font-weight: 700;
     }
 
-    /* Main 2-column Rumor Court Studio */
-    .court {
+    /* Main 3-column workbench */
+    .workspace {
       display: grid;
-      grid-template-columns: 560px 1fr;
-      gap: 28px;
-      padding: 34px 44px 36px;
-      align-items: start;
+      grid-template-columns: 232px 528px 520px;
+      height: 100%;
+      overflow: hidden;
     }
 
-    /* Left: Case Claim & Tactile Stance Voting Card */
-    .case-card {
-      background: var(--card);
-      border: 2px solid var(--ink);
-      border-radius: 18px;
-      padding: 28px 30px;
-      box-shadow: 0 5px 0 rgba(28, 25, 23, 0.9);
+    /* Col 1: Dense case queue sidebar */
+    .rail {
+      background: #08090c;
+      border-right: 1px solid var(--line);
       display: flex;
       flex-direction: column;
-      gap: 18px;
+      justify-content: space-between;
     }
-    .case-top {
+    .rail-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 13px 16px 10px;
+      border-bottom: 1px solid var(--line-soft);
+      font-family: var(--mono);
+      font-size: 10px;
+      letter-spacing: 0.08em;
+      color: var(--ink-3);
+    }
+    .rail-list {
+      padding: 8px;
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+    }
+    .rail-item {
+      padding: 9px 10px;
+      border-radius: 7px;
+      border: 1px solid transparent;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+    .rail-item.is-active {
+      background: rgba(255, 255, 255, 0.055);
+      border-color: rgba(255, 255, 255, 0.11);
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.05);
+    }
+    .rail-item-top {
       display: flex;
       justify-content: space-between;
       align-items: center;
       font-family: var(--mono);
-      font-size: 11.5px;
-      letter-spacing: 0.08em;
+      font-size: 10px;
       color: var(--ink-3);
     }
-    .case-tag {
-      padding: 3px 10px;
+    .rail-item.is-active .rail-item-top {
+      color: var(--ink-2);
+    }
+    .rail-item-title {
+      font-size: 12.5px;
+      font-weight: 500;
+      color: var(--ink-2);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .rail-item.is-active .rail-item-title {
+      color: var(--ink);
+      font-weight: 600;
+    }
+    .rail-dot {
+      display: inline-block;
+      width: 5px;
+      height: 5px;
+      border-radius: 50%;
+      background: var(--ink-4);
+      margin-right: 5px;
+      vertical-align: 1px;
+    }
+    .rail-item.is-active .rail-dot {
+      background: var(--ink);
+    }
+    .rail-foot {
+      margin: 10px;
+      padding: 11px 12px;
+      border-radius: 8px;
+      background: rgba(255, 255, 255, 0.025);
+      border: 1px solid var(--line);
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    .rail-foot-top {
+      display: flex;
+      justify-content: space-between;
+      font-family: var(--mono);
+      font-size: 10px;
+      color: var(--ink-3);
+    }
+    .rail-foot-title {
+      font-size: 11.5px;
+      color: var(--ink-2);
+      line-height: 1.45;
+    }
+
+    /* Col 2: Rumor Court & Tactile Vote Column */
+    .court-col {
+      background: var(--surface);
+      border-right: 1px solid var(--line);
+      padding: 20px 26px 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 15px;
+    }
+    .meta-strip {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-family: var(--mono);
+      font-size: 10.5px;
+      letter-spacing: 0.05em;
+      color: var(--ink-3);
+      padding-bottom: 12px;
+      border-bottom: 1px solid var(--line);
+    }
+    .meta-left {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .meta-pill {
+      padding: 2px 7px;
+      border-radius: 4px;
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px solid var(--line);
+      color: var(--ink-2);
+    }
+    .stage-badge {
+      padding: 3px 9px;
       border-radius: 999px;
-      background: var(--card-soft);
+      background: rgba(255, 255, 255, 0.04);
       border: 1px solid var(--line);
       color: var(--ink-2);
       font-family: inherit;
+      font-size: 11px;
       font-weight: 600;
     }
-    .case-tag.is-accent {
-      background: var(--accent-soft);
-      border-color: var(--accent-border);
-      color: var(--accent);
+    .stage-badge.is-done {
+      color: var(--ink);
+      border-color: var(--line-strong);
+      background: rgba(255, 255, 255, 0.08);
+    }
+
+    .claim-block {
+      display: flex;
+      flex-direction: column;
+      gap: 9px;
+    }
+    .micro-kicker {
+      font-family: var(--mono);
+      font-size: 10px;
+      letter-spacing: 0.1em;
+      color: var(--ink-3);
+      text-transform: uppercase;
     }
     .claim-title {
-      font-size: 38px;
-      font-weight: 900;
+      font-size: 32px;
+      font-weight: 800;
       letter-spacing: -0.025em;
-      line-height: 1.18;
+      line-height: 1.16;
       color: var(--ink);
     }
     .claim-hook {
-      font-size: 15.5px;
-      line-height: 1.65;
+      font-size: 13.5px;
+      line-height: 1.55;
       color: var(--ink-2);
-      padding-left: 14px;
-      border-left: 3px solid var(--line);
+      padding-left: 11px;
+      border-left: 2px solid rgba(255, 255, 255, 0.18);
+    }
+
+    /* Crisp 3-cell telemetry grid */
+    .telemetry-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      background: var(--well);
+      overflow: hidden;
+    }
+    .tele-cell {
+      padding: 9px 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+      border-right: 1px solid var(--line);
+    }
+    .tele-cell:last-child { border-right: none; }
+    .tele-k {
+      font-family: var(--mono);
+      font-size: 9.5px;
+      letter-spacing: 0.06em;
+      color: var(--ink-3);
+    }
+    .tele-v {
+      font-family: var(--mono);
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--ink);
     }
 
     /* Tactile binary vote buttons */
-    .vote-label {
+    .vote-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
       font-family: var(--mono);
-      font-size: 11.5px;
-      letter-spacing: 0.06em;
+      font-size: 10.5px;
       color: var(--ink-3);
-      margin-top: 4px;
+      margin-top: 2px;
     }
     .vote-row {
       display: grid;
       grid-template-columns: 1fr 1fr;
-      gap: 14px;
+      gap: 11px;
     }
     .vote-btn {
-      padding: 15px 16px;
-      border-radius: 12px;
-      border: 2px solid var(--ink);
-      background: #ffffff;
-      box-shadow: 0 3px 0 var(--ink);
+      position: relative;
+      padding: 13px 14px;
+      border-radius: 10px;
+      background: var(--card);
+      border: 1px solid var(--line-strong);
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.05);
       display: flex;
       flex-direction: column;
-      align-items: flex-start;
-      gap: 3px;
-      color: var(--ink);
+      gap: 5px;
+    }
+    .vote-btn-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
     }
     .vote-btn strong {
-      font-size: 16px;
-      font-weight: 800;
+      font-size: 15px;
+      font-weight: 700;
+      color: var(--ink);
+      letter-spacing: -0.01em;
     }
-    .vote-btn span {
-      font-size: 12px;
-      color: var(--ink-2);
+    .vote-key {
+      font-family: var(--mono);
+      font-size: 10px;
+      padding: 1px 5px;
+      border-radius: 4px;
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px solid var(--line);
+      color: var(--ink-3);
+    }
+    .vote-btn span.sub {
+      font-size: 11.5px;
+      color: var(--ink-3);
     }
     .vote-btn.is-hover {
-      background: #fff9f5;
+      background: #151922;
+      border-color: rgba(255, 255, 255, 0.28);
     }
     .vote-btn.is-accent {
-      background: var(--accent);
-      color: #ffffff;
-      border-color: var(--ink);
-      box-shadow: 0 3px 0 var(--ink);
+      background: linear-gradient(180deg, rgba(240, 118, 56, 0.24) 0%, rgba(240, 118, 56, 0.13) 100%);
+      border-color: var(--accent);
+      box-shadow:
+        inset 0 1px 0 rgba(255, 180, 138, 0.35),
+        0 0 22px rgba(240, 118, 56, 0.22);
     }
-    .vote-btn.is-accent span {
-      color: rgba(255, 255, 255, 0.88);
+    .vote-btn.is-accent strong {
+      color: #ffffff;
+    }
+    .vote-btn.is-accent span.sub {
+      color: rgba(255, 232, 218, 0.84);
+    }
+    .vote-btn.is-accent .vote-key {
+      background: rgba(240, 118, 56, 0.25);
+      border-color: rgba(255, 168, 120, 0.45);
+      color: #ffd7c2;
     }
     .vote-btn.is-pressed {
-      transform: translateY(2px);
-      box-shadow: 0 1px 0 var(--ink);
+      transform: translateY(1.5px);
+      box-shadow:
+        inset 0 1px 2px rgba(0, 0, 0, 0.4),
+        0 0 14px rgba(240, 118, 56, 0.28);
+    }
+    .vote-btn.is-settled {
+      background: rgba(255, 255, 255, 0.06);
+      border-color: rgba(255, 255, 255, 0.24);
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08);
     }
     .vote-btn.is-dim {
-      opacity: 0.42;
-      box-shadow: 0 1px 0 rgba(28, 25, 23, 0.35);
+      opacity: 0.34;
     }
 
-    /* Verdict reveal banner inside left card */
+    /* Verdict reveal block */
     .verdict-box {
-      padding: 16px 18px;
-      border-radius: 12px;
-      background: var(--card-soft);
-      border: 1.5px solid var(--line);
+      padding: 15px 16px;
+      border-radius: 10px;
+      background: var(--well);
+      border: 1px solid var(--line);
       display: flex;
       flex-direction: column;
-      gap: 8px;
-      opacity: 0.22;
+      gap: 10px;
+      opacity: 0.28;
     }
     .verdict-box.is-open {
       opacity: 1;
-      background: #fff7f2;
-      border-color: var(--accent);
+      background: #0f1218;
+      border-color: rgba(255, 255, 255, 0.14);
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.05);
     }
-    .verdict-stamp-row {
+    .verdict-box.is-focus-accent {
+      border-color: var(--accent-border);
+      box-shadow:
+        inset 0 1px 0 rgba(255, 175, 130, 0.16),
+        0 0 28px rgba(240, 118, 56, 0.10);
+    }
+    .verdict-top {
       display: flex;
       align-items: center;
       justify-content: space-between;
@@ -233,279 +504,736 @@
       display: inline-flex;
       align-items: center;
       gap: 6px;
-      padding: 3px 10px;
-      border-radius: 6px;
+      padding: 3px 9px;
+      border-radius: 5px;
+      background: rgba(255, 255, 255, 0.08);
+      border: 1px solid var(--line-strong);
+      color: var(--ink-2);
+      font-size: 11.5px;
+      font-weight: 700;
+      letter-spacing: 0.03em;
+    }
+    .verdict-box.is-focus-accent .verdict-stamp {
       background: var(--accent);
+      border-color: var(--accent-hi);
       color: #ffffff;
-      font-size: 12px;
-      font-weight: 800;
-      letter-spacing: 0.04em;
+      box-shadow: 0 0 16px rgba(240, 118, 56, 0.42);
     }
     .verdict-meta {
       font-family: var(--mono);
-      font-size: 11px;
-      color: var(--ink-2);
+      font-size: 10.5px;
+      color: var(--ink-3);
     }
-    .verdict-line {
-      font-size: 17px;
-      font-weight: 800;
-      line-height: 1.5;
-      color: var(--ink);
+    .verdict-hero {
+      display: grid;
+      grid-template-columns: 58px 1fr;
+      gap: 13px;
+      align-items: center;
     }
-
-    /* Right: Evidence & Meta-Analysis Chart Panel */
-    .evidence-pane {
+    .mascot-frame {
+      position: relative;
+      width: 58px;
+      height: 58px;
+      border-radius: 10px;
+      overflow: hidden;
+      background: #151820;
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      box-shadow: 0 4px 14px rgba(0, 0, 0, 0.45);
+      flex-shrink: 0;
+    }
+    .verdict-box.is-focus-accent .mascot-frame {
+      border-color: var(--accent-border);
+      box-shadow: 0 0 18px rgba(240, 118, 56, 0.25);
+    }
+    .mascot-frame img {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      filter: brightness(0.80) contrast(1.06) saturate(0.94);
+    }
+    .mascot-frame::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      border-radius: inherit;
+      box-shadow: inset 0 0 14px 4px rgba(8, 10, 14, 0.55);
+      pointer-events: none;
+    }
+    .verdict-hero-copy {
       display: flex;
       flex-direction: column;
-      gap: 18px;
+      gap: 6px;
     }
-    .panel-card {
-      background: var(--card);
-      border: 1.5px solid var(--line);
-      border-radius: 16px;
-      padding: 24px 26px;
+    .verdict-line {
+      font-size: 16px;
+      font-weight: 700;
+      line-height: 1.44;
+      color: var(--ink);
+      letter-spacing: -0.01em;
+    }
+    .verdict-points {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      padding-top: 9px;
+      border-top: 1px solid var(--line-soft);
+    }
+    .vp-row {
+      display: grid;
+      grid-template-columns: 22px 1fr;
+      gap: 6px;
+      font-size: 11.5px;
+      line-height: 1.45;
+      color: var(--ink-2);
+    }
+    .vp-idx {
+      font-family: var(--mono);
+      font-size: 10px;
+      color: var(--ink-3);
+      padding-top: 1px;
+    }
+
+    /* Col 3: Meta-Analysis Chart + Primary Citation */
+    .evidence-col {
+      background: #090b0f;
+      padding: 20px 26px 18px;
       display: flex;
       flex-direction: column;
       gap: 16px;
     }
-    .panel-card.is-accent {
-      border-color: var(--ink);
-      box-shadow: 0 4px 0 rgba(28, 25, 23, 0.14);
+    .ev-card {
+      background: var(--card);
+      border: 1px solid var(--line);
+      border-radius: 11px;
+      padding: 18px 20px;
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.045);
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
     }
-    .panel-head {
+    .ev-card.is-focus {
+      border-color: rgba(255, 255, 255, 0.18);
+    }
+    .ev-head {
       display: flex;
       justify-content: space-between;
       align-items: center;
-      font-family: var(--mono);
-      font-size: 11.5px;
-      letter-spacing: 0.06em;
-      color: var(--ink-3);
-      padding-bottom: 12px;
+      padding-bottom: 10px;
       border-bottom: 1px solid var(--line);
     }
-    .panel-head strong {
-      color: var(--ink);
-      font-family: inherit;
+    .ev-head-title {
       font-size: 13px;
       font-weight: 700;
+      color: var(--ink);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .ev-head-mono {
+      font-family: var(--mono);
+      font-size: 10.5px;
+      color: var(--ink-3);
+      letter-spacing: 0.04em;
+    }
+    .ev-head-mono.is-lit {
+      color: var(--ink-2);
     }
 
-    /* Animated meta-analysis bar comparison */
-    .chart-title {
-      font-size: 15px;
-      font-weight: 700;
-      color: var(--ink);
+    /* Precision horizontal chart with subtle percentage gridlines */
+    .chart-wrap {
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+    .chart-axis {
+      display: grid;
+      grid-template-columns: 110px 1fr 54px;
+      gap: 12px;
+      font-family: var(--mono);
+      font-size: 9.5px;
+      color: var(--ink-4);
+    }
+    .axis-ticks {
+      display: flex;
+      justify-content: space-between;
     }
     .bars {
+      position: relative;
       display: flex;
       flex-direction: column;
       gap: 14px;
     }
     .bar-row {
       display: grid;
-      grid-template-columns: 96px 1fr 60px;
+      grid-template-columns: 110px 1fr 54px;
       align-items: center;
       gap: 12px;
     }
+    .bar-info {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
     .bar-label {
-      font-size: 13.5px;
+      font-size: 13px;
       font-weight: 600;
       color: var(--ink-2);
     }
+    .bar-sub {
+      font-family: var(--mono);
+      font-size: 9.5px;
+      color: var(--ink-3);
+    }
     .bar-row.is-hero .bar-label {
       color: var(--ink);
-      font-weight: 800;
+      font-weight: 700;
     }
     .bar-track {
-      height: 16px;
-      border-radius: 999px;
-      background: var(--card-soft);
+      position: relative;
+      height: 15px;
+      border-radius: 4px;
+      background: #080a0d;
+      border: 1px solid rgba(255, 255, 255, 0.07);
       overflow: hidden;
-      border: 1px solid var(--line);
+    }
+    /* Crisp subtle 1px vertical reference ticks inside track */
+    .bar-track::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background-image: linear-gradient(
+        to right,
+        transparent calc(31.25% - 1px),
+        rgba(255, 255, 255, 0.055) 31.25%,
+        transparent calc(31.25% + 1px),
+        transparent calc(62.5% - 1px),
+        rgba(255, 255, 255, 0.055) 62.5%,
+        transparent calc(62.5% + 1px),
+        transparent calc(93.75% - 1px),
+        rgba(255, 255, 255, 0.055) 93.75%,
+        transparent calc(93.75% + 1px)
+      );
+      pointer-events: none;
     }
     .bar-fill {
+      position: relative;
       height: 100%;
-      border-radius: 999px;
-      background: #44403c;
       width: 0%;
-    }
-    .bar-row.is-hero .bar-fill {
-      background: var(--accent);
+      border-radius: 3px;
+      background: linear-gradient(90deg, #565d6a 0%, #8991a0 100%);
     }
     .bar-row.is-muted .bar-fill {
-      background: #a8a29e;
+      background: linear-gradient(90deg, #323740 0%, #525966 100%);
+    }
+    .bar-row.is-hero .bar-fill {
+      background: linear-gradient(90deg, #9b4b22 0%, #e06d35 100%);
+    }
+    .ev-card.is-chart-accent .bar-row.is-hero .bar-fill {
+      background: linear-gradient(90deg, #c6541f 0%, var(--accent) 70%, var(--accent-hi) 100%);
+      box-shadow: 0 0 18px rgba(240, 118, 56, 0.55);
     }
     .bar-val {
       font-family: var(--mono);
-      font-size: 14px;
+      font-size: 13.5px;
       font-weight: 700;
       text-align: right;
       color: var(--ink-2);
-      font-variant-numeric: tabular-nums;
     }
-    .bar-row.is-hero .bar-val {
-      color: var(--accent);
+    .ev-card.is-chart-accent .bar-row.is-hero .bar-val {
+      color: var(--accent-hi);
+      text-shadow: 0 0 12px rgba(240, 118, 56, 0.45);
     }
-
-    /* Original peer-reviewed citation + takeaway */
-    .source-card {
-      background: var(--card);
-      border: 1.5px solid var(--line);
-      border-radius: 16px;
-      padding: 20px 24px;
+    .delta-bar {
       display: flex;
-      flex-direction: column;
-      gap: 12px;
-    }
-    .source-card.is-accent {
-      border-color: var(--accent);
-      background: #fffcfa;
-    }
-    .source-citation {
-      font-family: var(--mono);
-      font-size: 12px;
-      line-height: 1.6;
-      color: var(--ink-2);
-    }
-    .source-takeaway {
-      font-size: 17px;
-      font-weight: 800;
-      line-height: 1.6;
-      color: var(--ink);
-      min-height: 28px;
-    }
-    .caret {
-      display: inline-block;
-      width: 2px;
-      height: 17px;
-      vertical-align: -3px;
-      margin-left: 2px;
-      background: var(--accent);
-    }
-    .evidence-dots {
-      display: flex;
-      align-items: center;
       justify-content: space-between;
-      padding-top: 10px;
-      border-top: 1px dashed var(--line);
+      align-items: center;
+      padding: 9px 12px;
+      border-radius: 7px;
+      background: var(--well);
+      border: 1px solid var(--line-soft);
       font-family: var(--mono);
-      font-size: 11.5px;
+      font-size: 11px;
       color: var(--ink-3);
     }
-    .dots-pill {
-      color: var(--accent);
+    .delta-bar strong {
+      color: var(--ink);
       font-weight: 700;
     }
 
-    /* Simulated cursor */
+    /* Citation + Original Anatomy Plate + Clinical Takeaway card */
+    .source-card {
+      flex: 1;
+      background: var(--card);
+      border: 1px solid var(--line);
+      border-radius: 11px;
+      padding: 16px 18px;
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.045);
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 12px;
+    }
+    .source-card.is-focus-accent {
+      border-color: var(--accent-border);
+      box-shadow:
+        inset 0 1px 0 rgba(255, 175, 130, 0.14),
+        0 0 26px rgba(240, 118, 56, 0.08);
+    }
+    .source-body {
+      display: grid;
+      grid-template-columns: 148px 1fr;
+      gap: 15px;
+      align-items: stretch;
+      flex: 1;
+    }
+    .anatomy-plate {
+      position: relative;
+      border-radius: 9px;
+      overflow: hidden;
+      background: #0c0e13;
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      min-height: 158px;
+    }
+    .source-card.is-focus-accent .anatomy-plate {
+      border-color: rgba(240, 118, 56, 0.44);
+    }
+    .anatomy-plate img {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      object-position: center 46%;
+      filter: brightness(0.70) contrast(1.14) saturate(0.86);
+    }
+    /* Dark clinical vignette so original painted anatomy merges seamlessly into dark glass */
+    .anatomy-plate::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background:
+        radial-gradient(ellipse at 50% 48%, rgba(8, 10, 14, 0.0) 34%, rgba(8, 10, 14, 0.78) 100%),
+        linear-gradient(180deg, rgba(8, 10, 14, 0.28) 0%, rgba(8, 10, 14, 0.0) 28%, rgba(8, 10, 14, 0.65) 100%);
+      pointer-events: none;
+    }
+    .anatomy-tag {
+      position: absolute;
+      left: 7px;
+      bottom: 7px;
+      z-index: 2;
+      padding: 2px 6px;
+      border-radius: 4px;
+      background: rgba(8, 10, 14, 0.78);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      font-family: var(--mono);
+      font-size: 9px;
+      letter-spacing: 0.05em;
+      color: #d6dae2;
+    }
+    .anatomy-pin {
+      position: absolute;
+      left: 52%;
+      top: 47%;
+      z-index: 2;
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--accent-hi);
+      border: 1.5px solid #ffffff;
+      box-shadow: 0 0 12px var(--accent), 0 0 0 5px rgba(240, 118, 56, 0.22);
+      transform: translate(-50%, -50%);
+    }
+    .source-right {
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 10px;
+    }
+    .citation-box {
+      padding: 8px 10px;
+      border-radius: 7px;
+      background: var(--well);
+      border: 1px solid var(--line-soft);
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+    }
+    .citation-doi {
+      font-family: var(--mono);
+      font-size: 9.5px;
+      color: var(--ink-3);
+      letter-spacing: 0.03em;
+    }
+    .citation-text {
+      font-family: var(--mono);
+      font-size: 10.5px;
+      line-height: 1.48;
+      color: var(--ink-2);
+    }
+    .takeaway-wrap {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+    .takeaway-text {
+      font-size: 16.5px;
+      font-weight: 700;
+      line-height: 1.48;
+      color: var(--ink);
+      letter-spacing: -0.01em;
+      min-height: 48px;
+    }
+    .takeaway-placeholder {
+      color: var(--ink-4);
+      font-weight: 500;
+      font-size: 14px;
+    }
+    .caret {
+      display: inline-block;
+      width: 2.5px;
+      height: 18px;
+      vertical-align: -3px;
+      margin-left: 3px;
+      border-radius: 1px;
+      background: var(--accent-hi);
+      box-shadow: 0 0 10px var(--accent);
+    }
+    .source-foot {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding-top: 11px;
+      border-top: 1px solid var(--line);
+      font-family: var(--mono);
+      font-size: 10.5px;
+      color: var(--ink-3);
+    }
+    .grade-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 2px 8px;
+      border-radius: 4px;
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px solid var(--line);
+      color: var(--ink-2);
+      font-weight: 600;
+    }
+    .source-card.is-focus-accent .grade-pill {
+      background: var(--accent-soft);
+      border-color: var(--accent-border);
+      color: var(--accent-hi);
+    }
+
+    /* Bottom status bar */
+    .statusbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 18px;
+      background: #07080b;
+      border-top: 1px solid var(--line);
+      font-family: var(--mono);
+      font-size: 10px;
+      color: var(--ink-3);
+      letter-spacing: 0.04em;
+    }
+    .status-group {
+      display: flex;
+      align-items: center;
+      gap: 16px;
+    }
+    .live-dot {
+      display: inline-block;
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: var(--ink-3);
+      margin-right: 6px;
+      vertical-align: 1px;
+    }
+    .live-dot.is-lit {
+      background: var(--accent);
+      box-shadow: 0 0 8px var(--accent);
+    }
+
+    /* Crisp macOS-style dark pointer cursor */
     .fake-cursor {
       position: absolute;
       left: 0;
       top: 0;
-      width: 22px;
-      height: 22px;
+      width: 21px;
+      height: 21px;
       pointer-events: none;
       z-index: 99;
       opacity: 0;
-      filter: drop-shadow(0 3px 5px rgba(28, 25, 23, 0.35));
+      filter: drop-shadow(0 3px 6px rgba(0, 0, 0, 0.72));
     }
   </style>
 </head>
 <body>
   <div class="app">
     <header class="topbar">
-      <div class="brand">
-        <span class="brand-badge">健</span>
-        <span>懂点健康</span>
+      <div class="topbar-left">
+        <div class="win-dots"><i></i><i></i><i></i></div>
+        <div class="vsep"></div>
+        <div class="brand">
+          <span class="brand-mark"><img src="../assets/health/hero.jpg" alt="" /></span>
+          <span>懂点健康</span>
+          <span class="brand-sub">EVIDENCE COURT</span>
+        </div>
+        <nav class="nav-tabs">
+          <span class="is-on">谣言法庭</span>
+          <span>身体百科</span>
+          <span>看懂证据</span>
+          <span>播客精读</span>
+        </nav>
       </div>
-      <nav class="nav-tabs">
-        <span class="is-on">谣言法庭</span>
-        <span>身体百科</span>
-        <span>看懂证据</span>
-        <span>播客精读</span>
-      </nav>
-      <div class="nav-stats">
-        <span>案卷 <strong>#01 / 40</strong></span>
-        <span>连胜 <strong id="streakNum">0</strong></span>
+      <div class="topbar-right">
+        <div class="search-pill">
+          <span>检索 40 份临床案卷</span>
+          <span class="kbd">⌘K</span>
+        </div>
+        <span class="stat-chip">案卷 <b>#01 / 40</b></span>
+        <span class="stat-chip">连胜 <b id="streakNum">0</b></span>
       </div>
     </header>
 
-    <main class="court">
-      <section class="case-card">
-        <div class="case-top">
-          <span>CASE 01 · 运动与关节</span>
-          <span class="case-tag" id="caseStageTag">先凭直觉站队</span>
+    <main class="workspace">
+      <!-- Col 1: Case index rail -->
+      <aside class="rail">
+        <div>
+          <div class="rail-head">
+            <span>案卷队列 · 运动医学</span>
+            <span>40 CASES</span>
+          </div>
+          <div class="rail-list">
+            <div class="rail-item is-active">
+              <div class="rail-item-top"><span><i class="rail-dot"></i>#01 · KNEE</span><span>4/4</span></div>
+              <div class="rail-item-title">跑步伤膝盖</div>
+            </div>
+            <div class="rail-item">
+              <div class="rail-item-top"><span><i class="rail-dot"></i>#02 · FEET</span><span>4/4</span></div>
+              <div class="rail-item-title">每天必须走够一万步</div>
+            </div>
+            <div class="rail-item">
+              <div class="rail-item-top"><span><i class="rail-dot"></i>#03 · MUSCLE</span><span>4/4</span></div>
+              <div class="rail-item-title">走路比练肌肉更重要</div>
+            </div>
+            <div class="rail-item">
+              <div class="rail-item-top"><span><i class="rail-dot"></i>#04 · DOMS</span><span>3/4</span></div>
+              <div class="rail-item-title">运动后拉伸能防酸痛</div>
+            </div>
+            <div class="rail-item">
+              <div class="rail-item-top"><span><i class="rail-dot"></i>#05 · FAT</span><span>4/4</span></div>
+              <div class="rail-item-title">出汗越多燃脂越快</div>
+            </div>
+            <div class="rail-item">
+              <div class="rail-item-top"><span><i class="rail-dot"></i>#06 · CARDIO</span><span>3/4</span></div>
+              <div class="rail-item-title">空腹有氧减脂效果翻倍</div>
+            </div>
+            <div class="rail-item">
+              <div class="rail-item-top"><span><i class="rail-dot"></i>#07 · SQUAT</span><span>3/4</span></div>
+              <div class="rail-item-title">深蹲膝盖不能超过脚尖</div>
+            </div>
+          </div>
+        </div>
+        <div class="rail-foot">
+          <div class="rail-foot-top">
+            <span>PODCAST SYNC</span>
+            <span>05:58</span>
+          </div>
+          <div class="rail-foot-title">如果跑步和撸铁只能二选一</div>
+        </div>
+      </aside>
+
+      <!-- Col 2: Rumor claim, stance vote & verdict -->
+      <section class="court-col">
+        <div class="meta-strip">
+          <div class="meta-left">
+            <span class="meta-pill">CASE #01</span>
+            <span>运动与关节 · 髋膝骨关节炎</span>
+          </div>
+          <span class="stage-badge" id="stageBadge">等待直觉站队</span>
         </div>
 
-        <h1 class="claim-title">「跑步伤膝盖」</h1>
-        <p class="claim-hook">楼下大爷说：跑多了，膝盖就跑没了。</p>
+        <div class="claim-block">
+          <span class="micro-kicker">CLAIM UNDER REVIEW · 待审流传说法</span>
+          <h1 class="claim-title">「跑步伤膝盖」</h1>
+          <p class="claim-hook">楼下大爷说：跑多了，膝盖就跑没了。</p>
+        </div>
 
-        <div class="vote-label">你的直觉判断是？</div>
+        <div class="telemetry-grid">
+          <div class="tele-cell">
+            <span class="tele-k">SAMPLE SIZE</span>
+            <span class="tele-v">114,829</span>
+          </div>
+          <div class="tele-cell">
+            <span class="tele-k">COHORT STUDIES</span>
+            <span class="tele-v">25 项队列</span>
+          </div>
+          <div class="tele-cell">
+            <span class="tele-k">EVIDENCE GRADE</span>
+            <span class="tele-v">Level 4/4</span>
+          </div>
+        </div>
+
+        <div class="vote-head">
+          <span>你的直觉判断是？</span>
+          <span>PRESS [1] OR [2]</span>
+        </div>
+
         <div class="vote-row">
           <div class="vote-btn" id="btnTrue">
-            <strong>真的，伤膝盖</strong>
-            <span>长期跑步磨损软骨</span>
+            <div class="vote-btn-top">
+              <strong>真的，伤膝盖</strong>
+              <span class="vote-key">1</span>
+            </div>
+            <span class="sub">长期跑步加速磨损软骨</span>
           </div>
           <div class="vote-btn" id="btnFalse">
-            <strong>假的，反常识</strong>
-            <span>规律慢跑反而护膝</span>
+            <div class="vote-btn-top">
+              <strong>假的，反常识</strong>
+              <span class="vote-key">2</span>
+            </div>
+            <span class="sub">规律慢跑反而保护膝盖</span>
           </div>
         </div>
 
         <div class="verdict-box" id="verdictBox">
-          <div class="verdict-stamp-row">
-            <span class="verdict-stamp" id="verdictStamp">待开庭</span>
-            <span class="verdict-meta" id="verdictMeta">点击上方站队后揭晓</span>
+          <div class="verdict-hero">
+            <div class="mascot-frame">
+              <img id="mascotThink" src="../assets/health/mascot-thinking.jpg" alt="" />
+              <img id="mascotHappy" src="../assets/health/mascot-happy.jpg" alt="" style="opacity:0" />
+            </div>
+            <div class="verdict-hero-copy">
+              <div class="verdict-top">
+                <span class="verdict-stamp" id="verdictStamp">待开庭</span>
+                <span class="verdict-meta" id="verdictMeta">站队后展开循证结论</span>
+              </div>
+              <p class="verdict-line">休闲跑者的膝关节炎比例，反而比久坐人群更低。</p>
+            </div>
           </div>
-          <p class="verdict-line" id="verdictLine">休闲跑者的膝关节炎比例，反而比久坐的人低。</p>
+          <div class="verdict-points">
+            <div class="vp-row">
+              <span class="vp-idx">01</span>
+              <span>休闲跑者发生率 3.5%，显著低于久坐对照组的 10.2%</span>
+            </div>
+            <div class="vp-row">
+              <span class="vp-idx">02</span>
+              <span>风险真正偏高的是长年高负荷职业竞技跑者（13.3%）</span>
+            </div>
+            <div class="vp-row">
+              <span class="vp-idx">03</span>
+              <span>伤膝主因是突然加量、旧伤未愈，而非规律慢跑本身</span>
+            </div>
+          </div>
         </div>
       </section>
 
-      <section class="evidence-pane">
-        <div class="panel-card" id="chartCard">
-          <div class="panel-head">
-            <strong>荟萃分析数据对照（114,829 名样本）</strong>
-            <span id="chartStatus">等待开庭</span>
+      <!-- Col 3: Meta-analysis chart & primary paper -->
+      <section class="evidence-col">
+        <div class="ev-card" id="chartCard">
+          <div class="ev-head">
+            <span class="ev-head-title">荟萃分析 · 髋膝关节炎发生率</span>
+            <span class="ev-head-mono" id="chartStatus">AWAITING VOTE</span>
           </div>
-          <div class="chart-title">髋膝关节炎发生率对比（越低越好）</div>
-          <div class="bars">
-            <div class="bar-row is-hero">
-              <span class="bar-label">休闲跑者</span>
-              <div class="bar-track"><div class="bar-fill" id="barRun"></div></div>
-              <span class="bar-val" id="valRun">0.0%</span>
+
+          <div class="chart-wrap">
+            <div class="chart-axis">
+              <span>GROUP</span>
+              <div class="axis-ticks">
+                <span>0%</span><span>5%</span><span>10%</span><span>15%</span>
+              </div>
+              <span style="text-align:right">RATE</span>
             </div>
-            <div class="bar-row">
-              <span class="bar-label">久坐人群</span>
-              <div class="bar-track"><div class="bar-fill" id="barSit"></div></div>
-              <span class="bar-val" id="valSit">0.0%</span>
+
+            <div class="bars">
+              <div class="bar-row is-hero">
+                <div class="bar-info">
+                  <span class="bar-label">休闲跑者</span>
+                  <span class="bar-sub">RECREATIONAL</span>
+                </div>
+                <div class="bar-track"><div class="bar-fill" id="barRun"></div></div>
+                <span class="bar-val" id="valRun">0.0%</span>
+              </div>
+
+              <div class="bar-row">
+                <div class="bar-info">
+                  <span class="bar-label">久坐人群</span>
+                  <span class="bar-sub">SEDENTARY</span>
+                </div>
+                <div class="bar-track"><div class="bar-fill" id="barSit"></div></div>
+                <span class="bar-val" id="valSit">0.0%</span>
+              </div>
+
+              <div class="bar-row is-muted">
+                <div class="bar-info">
+                  <span class="bar-label">竞技跑者</span>
+                  <span class="bar-sub">COMPETITIVE</span>
+                </div>
+                <div class="bar-track"><div class="bar-fill" id="barPro"></div></div>
+                <span class="bar-val" id="valPro">0.0%</span>
+              </div>
             </div>
-            <div class="bar-row is-muted">
-              <span class="bar-label">竞技跑者</span>
-              <div class="bar-track"><div class="bar-fill" id="barPro"></div></div>
-              <span class="bar-val" id="valPro">0.0%</span>
+
+            <div class="delta-bar">
+              <span>休闲跑 vs 久坐人群相对发生率</span>
+              <strong id="deltaVal">--</strong>
             </div>
           </div>
         </div>
 
         <div class="source-card" id="sourceCard">
-          <div class="panel-head">
-            <strong>原始论文出处与一句话结论</strong>
-            <span>JOSPT · 2017</span>
+          <div class="ev-head">
+            <span class="ev-head-title">关节软骨图解与原始论文</span>
+            <span class="ev-head-mono is-lit">JOSPT · 2017</span>
           </div>
-          <p class="source-citation">
-            Alentorn-Geli 等，Journal of Orthopaedic &amp; Sports Physical Therapy (2017)：跑步与髋膝关节炎关联的系统综述与荟萃分析。
-          </p>
-          <p class="source-takeaway" id="takeawayText"></p>
-          <div class="evidence-dots">
-            <span>证据等级：系统综述 + 荟萃分析</span>
-            <span class="dots-pill" id="evidenceLevel">●●●● 4 / 4 强证据</span>
+
+          <div class="source-body">
+            <div class="anatomy-plate">
+              <img src="../assets/health/anatomy-cartilage.jpg" alt="" />
+              <span class="anatomy-pin"></span>
+              <span class="anatomy-tag">FIG.01 · 关节软骨</span>
+            </div>
+            <div class="source-right">
+              <div class="citation-box">
+                <span class="citation-doi">DOI 10.2519/jospt.2017.7137 · 25 STUDIES</span>
+                <p class="citation-text">
+                  Alentorn-Geli E. et al., JOSPT (2017) · N = 114,829.
+                </p>
+              </div>
+              <div class="takeaway-wrap">
+                <span class="micro-kicker">CLINICAL TAKEAWAY · 一句话建议</span>
+                <p class="takeaway-text" id="takeawayText"></p>
+              </div>
+            </div>
+          </div>
+
+          <div class="source-foot">
+            <span>证据分级：系统综述 + 荟萃分析</span>
+            <span class="grade-pill">●●●● 4 / 4 强证据</span>
           </div>
         </div>
       </section>
     </main>
 
+    <footer class="statusbar">
+      <div class="status-group">
+        <span><i class="live-dot" id="statusDot"></i><span id="statusLabel">STANDBY · 等待用户表态</span></span>
+        <span>PUBMED INDEXED</span>
+      </div>
+      <div class="status-group">
+        <span>HEALTH.HEYSTONE.SITE</span>
+        <span>UTF-8 · 24FPS</span>
+      </div>
+    </footer>
+
     <svg class="fake-cursor" id="cursor" viewBox="0 0 24 24" fill="none">
-      <path d="M4.5 2.5L19.5 13.2L12.6 14.3L9.4 20.6L4.5 2.5Z" fill="#1c1917" stroke="#ffffff" stroke-width="1.5" stroke-linejoin="round" />
+      <path d="M4.5 2.5L19.5 13.2L12.6 14.3L9.4 20.6L4.5 2.5Z" fill="#0b0d11" stroke="#f6f6f8" stroke-width="1.5" stroke-linejoin="round" />
     </svg>
   </div>
 
@@ -521,10 +1249,12 @@
 
     const els = {
       streakNum: document.getElementById('streakNum'),
-      caseStageTag: document.getElementById('caseStageTag'),
+      stageBadge: document.getElementById('stageBadge'),
       btnTrue: document.getElementById('btnTrue'),
       btnFalse: document.getElementById('btnFalse'),
       verdictBox: document.getElementById('verdictBox'),
+      mascotThink: document.getElementById('mascotThink'),
+      mascotHappy: document.getElementById('mascotHappy'),
       verdictStamp: document.getElementById('verdictStamp'),
       verdictMeta: document.getElementById('verdictMeta'),
       chartCard: document.getElementById('chartCard'),
@@ -535,37 +1265,55 @@
       valRun: document.getElementById('valRun'),
       valSit: document.getElementById('valSit'),
       valPro: document.getElementById('valPro'),
+      deltaVal: document.getElementById('deltaVal'),
       sourceCard: document.getElementById('sourceCard'),
       takeawayText: document.getElementById('takeawayText'),
+      statusDot: document.getElementById('statusDot'),
+      statusLabel: document.getElementById('statusLabel'),
       cursor: document.getElementById('cursor'),
     }
 
     window.renderAt = function renderAt(tRaw) {
       const t = ((tRaw % 12) + 12) % 12
 
-      // Beat 1 (0.0 -> 3.0s): Claim & simulated cursor moves onto "假的，反常识", presses at 2.45-2.75s
-      const hovered = t >= 1.75 && t < 2.75
-      const pressed = t >= 2.45 && t < 2.75
-      const voted = t >= 2.75
+      // Strict single-accent baton pass across the 4 story beats:
+      // Beat 1 (0.0 -> 3.0s): Accent exclusively on "假的，反常识" button press
+      // Beat 2 (3.0 -> 5.6s): Accent passes to "✓ 判为冤案 · 反常识" verdict stamp
+      // Beat 3 (5.6 -> 8.6s): Accent passes to "休闲跑者 3.5%" bar & percentage
+      // Beat 4 (8.6 -> 12.0s): Accent passes to streaming takeaway caret & 4/4 evidence pill
+      const hovered = t >= 1.55 && t < 2.85
+      const pressed = t >= 2.25 && t < 2.65
+      const voted = t >= 2.65
+      const beat1Accent = t >= 1.85 && t < 3.10
+      const beat2Accent = t >= 3.10 && t < 5.65
+      const beat3Accent = t >= 5.65 && t < 8.65
+      const beat4Accent = t >= 8.65
 
       els.streakNum.textContent = voted ? '1' : '0'
-      els.caseStageTag.textContent = voted ? '已开庭 · 猜对了' : '先凭直觉站队'
-      els.caseStageTag.className = 'case-tag' + (voted ? ' is-accent' : '')
+      els.stageBadge.textContent = voted ? '已开庭 · 猜对了' : '等待直觉站队'
+      els.stageBadge.className = 'stage-badge' + (voted ? ' is-done' : '')
 
       els.btnTrue.className = 'vote-btn' + (voted ? ' is-dim' : '')
       els.btnFalse.className =
         'vote-btn' +
-        (hovered && !voted ? ' is-hover' : '') +
-        (t >= 2.1 ? ' is-accent' : '') +
-        (pressed ? ' is-pressed' : '')
+        (hovered && !beat1Accent ? ' is-hover' : '') +
+        (beat1Accent ? ' is-accent' : '') +
+        (pressed ? ' is-pressed' : '') +
+        (voted && !beat1Accent ? ' is-settled' : '')
 
-      // Beat 2 (2.75 -> 5.8s): Verdict stamp & reversal headline pop in
-      els.verdictBox.className = 'verdict-box' + (voted ? ' is-open' : '')
-      els.verdictStamp.textContent = voted ? '✓ 判为谣言 · 反常识' : '待开庭'
-      els.verdictMeta.textContent = voted ? '休闲跑者反而更护膝' : '点击上方站队后揭晓'
+      // Beat 2: Verdict reveal & live mascot expression swap (thinking -> happy)
+      els.verdictBox.className =
+        'verdict-box' +
+        (voted ? ' is-open' : '') +
+        (beat2Accent ? ' is-focus-accent' : '')
+      const happyP = smoothstep(2.65, 2.95, t)
+      els.mascotThink.style.opacity = (1 - happyP).toFixed(3)
+      els.mascotHappy.style.opacity = happyP.toFixed(3)
+      els.verdictStamp.textContent = voted ? '✓ 判为冤案 · 反常识' : '待开庭'
+      els.verdictMeta.textContent = voted ? 'N = 114,829 · 25 项队列研究' : '站队后展开循证结论'
 
-      // Beat 3 (5.0 -> 8.6s): Right meta-analysis bars & percentages smoothly roll up
-      const chartP = smoothstep(4.8, 7.6, t)
+      // Beat 3: Meta-analysis bars animate cleanly
+      const chartP = smoothstep(5.0, 7.6, t)
       const runV = lerp(0, 3.5, chartP)
       const sitV = lerp(0, 10.2, chartP)
       const proV = lerp(0, 13.3, chartP)
@@ -575,35 +1323,49 @@
       els.valRun.textContent = `${runV.toFixed(1)}%`
       els.valSit.textContent = `${sitV.toFixed(1)}%`
       els.valPro.textContent = `${proV.toFixed(1)}%`
+      els.deltaVal.textContent = chartP > 0.15 ? `−${lerp(0, 65.7, chartP).toFixed(1)}%` : '--'
 
-      const chartActive = t >= 4.7 && t < 8.7
-      els.chartCard.className = 'panel-card' + (chartActive ? ' is-accent' : '')
-      els.chartStatus.textContent = t < 4.7 ? '等待开庭' : chartP < 0.98 ? '展开原始数据…' : '休闲跑 3.5% vs 久坐 10.2%'
+      els.chartCard.className =
+        'ev-card' +
+        (chartP > 0 ? ' is-focus' : '') +
+        (beat3Accent ? ' is-chart-accent' : '')
+      els.chartStatus.textContent =
+        t < 5.0 ? 'AWAITING VOTE' : chartP < 0.98 ? 'STREAMING COHORT DATA…' : '3.5% VS 10.2% · VERIFIED'
 
-      // Beat 4 (8.3 -> 12.0s): Peer-reviewed citation & takeaway types out crisply
-      const takeP = smoothstep(8.1, 10.4, t)
+      // Beat 4: Peer-reviewed takeaway streams out
+      const takeP = smoothstep(8.35, 10.75, t)
       const chars = Math.round(takeP * TAKEAWAY.length)
-      const typing = t >= 8.1 && t < 10.45
-      els.sourceCard.className = 'source-card' + (t >= 8.1 ? ' is-accent' : '')
+      const typing = t >= 8.35 && t < 10.95
+      els.sourceCard.className = 'source-card' + (beat4Accent ? ' is-focus-accent' : '')
       els.takeawayText.innerHTML =
         (chars > 0
           ? TAKEAWAY.slice(0, chars)
-          : '<span style="color:#8a837b;font-weight:500">对照 11 万+ 样本荟萃分析后生成一句话结论…</span>') +
+          : '<span class="takeaway-placeholder">对照 114,829 样本荟萃分析后生成临床建议…</span>') +
         (typing ? '<span class="caret"></span>' : '')
 
-      // Simulated cursor glides onto "假的，反常识" button during Beat 1
-      let cx = 420, cy = 420, cOp = 0
-      if (t >= 1.0 && t < 3.45) {
-        const moveP = smoothstep(1.15, 2.25, t)
-        cx = lerp(540, 445, moveP)
-        cy = lerp(520, 392, moveP)
-        cOp = smoothstep(1.0, 1.3, t) * (1 - smoothstep(2.95, 3.4, t))
+      // Bottom status bar telemetry
+      els.statusDot.className = 'live-dot' + (voted ? ' is-lit' : '')
+      els.statusLabel.textContent = !voted
+        ? 'STANDBY · 等待用户表态'
+        : beat2Accent
+          ? 'VERDICT · 判为冤案 · 反常识'
+          : beat3Accent
+            ? 'META-ANALYSIS · N=114,829 展开中'
+            : 'VERIFIED · 原始论文已溯源'
+
+      // Simulated cursor glides onto "假的，反常识" button (domX≈615, domY≈378)
+      let cx = 690, cy = 460, cOp = 0
+      if (t >= 0.9 && t < 3.35) {
+        const moveP = smoothstep(1.05, 2.1, t)
+        cx = lerp(705, 622, moveP)
+        cy = lerp(475, 382, moveP)
+        cOp = smoothstep(0.9, 1.25, t) * (1 - smoothstep(2.85, 3.3, t))
       }
       els.cursor.style.opacity = cOp.toFixed(3)
       els.cursor.style.transform = `translate3d(${cx.toFixed(1)}px, ${cy.toFixed(1)}px, 0)`
     }
 
-    window.renderAt(4.4)
+    window.renderAt(4.3)
   </script>
 </body>
 </html>
