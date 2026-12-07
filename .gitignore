@@ -1,6 +1,7 @@
 node_modules/
 dist/
 .vercel
+scripts/film/out/
 
 .env*
 !.env.example

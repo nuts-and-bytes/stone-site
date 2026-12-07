@@ -1107,6 +1107,71 @@ html[data-theme='dark'] .work-form-reading {
   }
 }
 
+/* ═══ 宏观特写短片播放器（底层静帧 + 视频淡入覆盖 + WCAG 2.2.2 暂停按钮） ═══ */
+.motion-plate-poster {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.motion-plate .motion-plate-video {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  transition: opacity 0.45s var(--ease), transform 0.65s var(--ease);
+}
+.motion-plate.is-ready .motion-plate-video {
+  opacity: 1;
+}
+.motion-pause-btn {
+  position: absolute;
+  right: 10px;
+  bottom: 10px;
+  z-index: 5;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  background: rgba(15, 14, 13, 0.58);
+  border: 1px solid rgba(255, 255, 255, 0.24);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  color: #f7f4ef;
+  opacity: 0.72;
+  transition: opacity 0.2s var(--ease), transform 0.2s var(--ease), background-color 0.2s var(--ease), border-color 0.2s var(--ease);
+}
+.motion-pause-btn:hover,
+.motion-pause-btn:focus-visible,
+.motion-pause-btn.is-paused {
+  opacity: 1;
+  background: rgba(15, 14, 13, 0.84);
+  border-color: rgba(232, 137, 95, 0.75);
+}
+.motion-pause-btn:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+.motion-pause-btn:active {
+  transform: scale(0.92);
+}
+
+.artifact-film {
+  width: 100%;
+  border-radius: 10px;
+  overflow: hidden;
+  border: 1px solid var(--hairline);
+}
+.artifact-film-dark {
+  background: #050607;
+  border-color: rgba(255, 255, 255, 0.12);
+}
+/* 暗色特写电影在夜间模式下保持原片胶片曝光，不再二次降亮 */
+html[data-theme='dark'] .artifact-film-dark .motion-plate-video {
+  filter: none;
+}
+
 /* 猎光卡片内嵌迷你工作台 */
 .hunt-mini-stage {
   width: 100%;

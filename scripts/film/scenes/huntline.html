@@ -1,0 +1,678 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <title>Huntline · 猎光智能招聘工作台 HTML Twin (1280×800)</title>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    html, body {
+      width: 1280px;
+      height: 800px;
+      overflow: hidden;
+      background: #070809;
+      color: #f2f2f0;
+      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "PingFang SC", "Hiragino Sans GB", sans-serif;
+      -webkit-font-smoothing: antialiased;
+      user-select: none;
+    }
+
+    :root {
+      --bg: #040506;
+      --panel: #07080a;
+      --panel-elev: #0c0d10;
+      --line: rgba(255, 255, 255, 0.085);
+      --line-strong: rgba(255, 255, 255, 0.16);
+      --ink: #f4f4f2;
+      --ink-2: #a3a7af;
+      --ink-3: #636871;
+      --mono: "SF Mono", ui-monospace, Menlo, monospace;
+      /* Single accent color: stone terracotta */
+      --accent: #e8895f;
+      --accent-bright: #f5a078;
+      --accent-soft: rgba(232, 137, 95, 0.18);
+      --accent-border: rgba(232, 137, 95, 0.52);
+    }
+
+    .app {
+      position: relative;
+      width: 1280px;
+      height: 800px;
+      display: grid;
+      grid-template-rows: 58px 1fr;
+      background: var(--bg);
+    }
+
+    /* Top app bar with natural language search */
+    .topbar {
+      display: flex;
+      align-items: center;
+      gap: 20px;
+      padding: 0 24px;
+      background: #0a0b0d;
+      border-bottom: 1px solid var(--line);
+    }
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-weight: 600;
+      font-size: 15px;
+      letter-spacing: 0.02em;
+      color: var(--ink);
+      width: 186px;
+      flex: none;
+    }
+    .brand-dot {
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      background: #d4d7dc;
+    }
+    .brand-sub {
+      font-family: var(--mono);
+      font-size: 11px;
+      font-weight: 400;
+      color: var(--ink-3);
+      margin-left: 2px;
+    }
+
+    .search-bar {
+      flex: 1;
+      height: 36px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 0 14px;
+      border-radius: 9px;
+      background: var(--panel-elev);
+      border: 1px solid var(--line);
+      font-size: 13.5px;
+      color: var(--ink);
+    }
+    .search-bar.is-accent {
+      border-color: var(--accent-border);
+      box-shadow: 0 0 0 2px rgba(232, 137, 95, 0.12);
+    }
+    .search-icon {
+      color: var(--ink-3);
+      font-family: var(--mono);
+      font-size: 13px;
+    }
+    .search-text {
+      flex: 1;
+      white-space: nowrap;
+      overflow: hidden;
+    }
+    .caret {
+      display: inline-block;
+      width: 2px;
+      height: 15px;
+      vertical-align: -2px;
+      margin-left: 2px;
+      background: var(--accent);
+    }
+    .pool-count {
+      font-family: var(--mono);
+      font-size: 11.5px;
+      color: var(--ink-3);
+      white-space: nowrap;
+    }
+    .pool-count strong {
+      color: var(--ink);
+      font-weight: 600;
+    }
+
+    /* Main 3-column desktop workbench */
+    .workspace {
+      display: grid;
+      grid-template-columns: 230px 488px 1fr;
+      min-height: 0;
+    }
+
+    /* Column 1: Candidate rail */
+    .rail {
+      background: #090a0c;
+      border-right: 1px solid var(--line);
+      padding: 18px 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .rail-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 0 6px 8px;
+      font-family: var(--mono);
+      font-size: 11px;
+      letter-spacing: 0.08em;
+      color: var(--ink-3);
+      border-bottom: 1px solid var(--line);
+    }
+    .cand-item {
+      padding: 12px 12px;
+      border-radius: 10px;
+      border: 1px solid transparent;
+      background: transparent;
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+    .cand-item.is-hover {
+      background: rgba(255, 255, 255, 0.04);
+      border-color: var(--line);
+    }
+    .cand-item.is-pressed {
+      transform: translateY(1px);
+      background: rgba(255, 255, 255, 0.06);
+    }
+    .cand-item.is-selected {
+      background: var(--panel-elev);
+      border-color: var(--line-strong);
+    }
+    .cand-item.is-accent {
+      border-color: var(--accent-border);
+      background: rgba(232, 137, 95, 0.07);
+    }
+    .cand-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 6px;
+    }
+    .cand-name {
+      font-size: 14px;
+      font-weight: 600;
+      color: var(--ink);
+    }
+    .cand-score {
+      font-family: var(--mono);
+      font-size: 11px;
+      color: var(--ink-2);
+      padding: 2px 6px;
+      border-radius: 5px;
+      background: rgba(255, 255, 255, 0.06);
+    }
+    .cand-item.is-accent .cand-score {
+      color: var(--accent-bright);
+      background: var(--accent-soft);
+    }
+    .cand-role {
+      font-size: 12px;
+      color: var(--ink-2);
+    }
+    .cand-meta {
+      font-family: var(--mono);
+      font-size: 11px;
+      color: var(--ink-3);
+    }
+
+    /* Column 2: Original Resume Pane with live evidence highlights */
+    .resume-pane {
+      background: var(--panel);
+      border-right: 1px solid var(--line);
+      padding: 24px 28px;
+      display: flex;
+      flex-direction: column;
+      gap: 18px;
+    }
+    .pane-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      padding-bottom: 14px;
+      border-bottom: 1px solid var(--line);
+    }
+    .pane-label {
+      font-family: var(--mono);
+      font-size: 11.5px;
+      letter-spacing: 0.08em;
+      color: var(--ink-3);
+    }
+    .status-pill {
+      font-family: var(--mono);
+      font-size: 11.5px;
+      padding: 3px 9px;
+      border-radius: 999px;
+      border: 1px solid var(--line);
+      color: var(--ink-2);
+      background: rgba(255, 255, 255, 0.03);
+    }
+    .status-pill.is-accent {
+      color: var(--accent-bright);
+      border-color: var(--accent-border);
+      background: var(--accent-soft);
+    }
+
+    .cand-header h2 {
+      font-size: 22px;
+      font-weight: 600;
+      letter-spacing: -0.01em;
+      color: var(--ink);
+      margin-bottom: 5px;
+    }
+    .cand-header p {
+      font-size: 13px;
+      color: var(--ink-2);
+    }
+
+    .resume-doc {
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+      font-size: 15.5px;
+      line-height: 1.92;
+      color: #b7bcc5;
+    }
+    .resume-sec-title {
+      font-family: var(--mono);
+      font-size: 11px;
+      letter-spacing: 0.1em;
+      color: var(--ink-3);
+      margin-bottom: 4px;
+    }
+    .hl {
+      padding: 2px 5px;
+      border-radius: 4px;
+      color: #b7bcc5;
+      background: transparent;
+      box-shadow: none;
+    }
+    .hl.is-lit {
+      color: #ffffff;
+      background: rgba(232, 137, 95, 0.22);
+      box-shadow: inset 0 -2px 0 var(--accent);
+      font-weight: 500;
+    }
+
+    /* Column 3: AI Workbench Output & Report Generation */
+    .ai-pane {
+      background: #0a0b0d;
+      padding: 24px 28px;
+      display: flex;
+      flex-direction: column;
+      gap: 18px;
+    }
+    .ai-card {
+      padding: 20px 22px;
+      border-radius: 12px;
+      border: 1px solid var(--line);
+      background: var(--panel-elev);
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+    .ai-card.is-accent {
+      border-color: var(--accent-border);
+    }
+    .ai-card-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-family: var(--mono);
+      font-size: 11.5px;
+      color: var(--ink-3);
+    }
+    .ai-card-head strong {
+      color: var(--ink-2);
+      font-weight: 500;
+    }
+    .ai-card.is-accent .ai-card-head strong {
+      color: var(--accent-bright);
+    }
+    .ai-chips {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+    .ai-chip {
+      padding: 5px 10px;
+      border-radius: 6px;
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px solid var(--line);
+      font-size: 12.5px;
+      color: var(--ink);
+    }
+    .ai-summary {
+      font-size: 15.5px;
+      line-height: 1.85;
+      color: #f1f2f4;
+      min-height: 116px;
+    }
+    .ai-trace {
+      padding-top: 12px;
+      border-top: 1px dashed var(--line);
+      font-family: var(--mono);
+      font-size: 12px;
+      color: var(--ink-3);
+      display: flex;
+      justify-content: space-between;
+    }
+
+    .action-bar {
+      padding: 16px 20px;
+      border-radius: 12px;
+      border: 1px solid var(--line);
+      background: var(--panel-elev);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+    }
+    .log-card {
+      padding: 14px 18px;
+      border-radius: 10px;
+      border: 1px solid var(--line);
+      background: #08090b;
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+      font-family: var(--mono);
+      font-size: 11.5px;
+      color: var(--ink-3);
+    }
+    .log-row {
+      display: flex;
+      justify-content: space-between;
+      gap: 10px;
+    }
+    .log-row strong {
+      color: var(--ink-2);
+      font-weight: 500;
+    }
+    .action-note {
+      font-size: 12.5px;
+      color: var(--ink-2);
+    }
+    .action-btn {
+      padding: 11px 22px;
+      border-radius: 9px;
+      border: 1px solid var(--line-strong);
+      background: #17191d;
+      color: var(--ink);
+      font-size: 14px;
+      font-weight: 600;
+      letter-spacing: 0.01em;
+    }
+    .action-btn.is-accent {
+      background: var(--accent);
+      border-color: var(--accent-bright);
+      color: #110b08;
+      box-shadow: 0 0 24px -4px rgba(232, 137, 95, 0.55);
+    }
+    .action-btn.is-pressed {
+      transform: translateY(1px);
+    }
+    .action-btn.is-done {
+      background: rgba(232, 137, 95, 0.16);
+      border-color: var(--accent-border);
+      color: var(--accent-bright);
+      box-shadow: none;
+    }
+
+    /* Simulated crisp macOS pointer */
+    .fake-cursor {
+      position: absolute;
+      left: 0;
+      top: 0;
+      width: 22px;
+      height: 22px;
+      pointer-events: none;
+      z-index: 99;
+      opacity: 0;
+      filter: drop-shadow(0 3px 6px rgba(0, 0, 0, 0.65));
+    }
+  </style>
+</head>
+<body>
+  <div class="app" id="app">
+    <header class="topbar">
+      <div class="brand">
+        <span class="brand-dot"></span>
+        <span>猎光</span>
+        <span class="brand-sub">HUNTLINE</span>
+      </div>
+      <div class="search-bar" id="searchBar">
+        <span class="search-icon">⌘K</span>
+        <span class="search-text" id="searchText"></span>
+        <span class="pool-count" id="poolCount">人才库 <strong>4,128</strong> 份</span>
+      </div>
+    </header>
+
+    <main class="workspace">
+      <aside class="rail">
+        <div class="rail-head">
+          <span>MATCHED</span>
+          <span id="matchBadge">4,128</span>
+        </div>
+        <div class="cand-item" id="cand0">
+          <div class="cand-row">
+            <span class="cand-name">林屿</span>
+            <span class="cand-score" id="cand0Score">96%</span>
+          </div>
+          <span class="cand-role">高级产品经理 · 消费硬件</span>
+          <span class="cand-meta">5 年 · 北京 · 可看机会</span>
+        </div>
+        <div class="cand-item" id="cand1">
+          <div class="cand-row">
+            <span class="cand-name">陈砚</span>
+            <span class="cand-score">89%</span>
+          </div>
+          <span class="cand-role">硬件生态产品 · 智能家居</span>
+          <span class="cand-meta">6 年 · 上海 · 观望</span>
+        </div>
+        <div class="cand-item" id="cand2">
+          <div class="cand-row">
+            <span class="cand-name">周霁</span>
+            <span class="cand-score">84%</span>
+          </div>
+          <span class="cand-role">App 增长负责人 · IoT</span>
+          <span class="cand-meta">4 年 · 深圳 · 面试中</span>
+        </div>
+      </aside>
+
+      <section class="resume-pane">
+        <div class="pane-head">
+          <span class="pane-label">SOURCE RESUME · 原始简历节选</span>
+          <span class="status-pill" id="evidencePill">待解析</span>
+        </div>
+        <div class="cand-header">
+          <h2>林屿 · 产品经理</h2>
+          <p>青松智能（2023–2025） · 轻舟科技（2020–2023） · 北京</p>
+        </div>
+        <div class="resume-doc">
+          <div>
+            <div class="resume-sec-title">PROFILE &amp; EXPERIENCE</div>
+            <p>
+              林屿，产品经理，<span class="hl" id="hl1">5 年消费硬件与软件协同经验</span>，现居北京，可看新机会。2023–2025 在青松智能负责家用咖啡机配套 App <span class="hl" id="hl2">从 0 到 1 上线，带 4 人小组跑通设备配网与售后工单</span>，<span class="hl" id="hl3">上线半年把客服重复咨询压降三成</span>。
+            </p>
+          </div>
+          <div>
+            <div class="resume-sec-title">EARLIER WORK</div>
+            <p>
+              此前在轻舟科技参与会员积分改版与门店导购小工具，习惯直接去一线听用户反馈再改细节，能快速把业务痛点拆解为可交付迭代方案。
+            </p>
+          </div>
+        </div>
+      </section>
+
+      <section class="ai-pane">
+        <div class="pane-head">
+          <span class="pane-label">WORKBENCH · 推荐摘要与报告</span>
+          <span class="status-pill" id="aiPill">等待证据锁定</span>
+        </div>
+
+        <div class="ai-card" id="aiCard">
+          <div class="ai-card-head">
+            <strong id="aiCardTitle">结构化评估 · 证据回溯</strong>
+            <span id="aiTraceNum">0 / 3 原句</span>
+          </div>
+          <div class="ai-chips" id="aiChips"></div>
+          <p class="ai-summary" id="aiSummary"></p>
+          <div class="ai-trace">
+            <span id="aiTraceFoot">每条结论均可反查左侧原句</span>
+            <span id="aiLatency">GraphRAG</span>
+          </div>
+        </div>
+
+        <div class="action-bar">
+          <span class="action-note" id="actionNote">勾选证据后可一键整理推荐报告</span>
+          <button type="button" class="action-btn" id="actionBtn">生成推荐报告</button>
+        </div>
+
+        <div class="log-card">
+          <div class="log-row"><strong>EVIDENCE #01</strong><span>5 年消费硬件与软件协同经验</span></div>
+          <div class="log-row"><strong>EVIDENCE #02</strong><span>从 0 到 1 上线 · 带 4 人小组</span></div>
+          <div class="log-row"><strong>EVIDENCE #03</strong><span>上线半年把客服重复咨询压降三成</span></div>
+        </div>
+      </section>
+    </main>
+
+    <svg class="fake-cursor" id="cursor" viewBox="0 0 24 24" fill="none">
+      <path d="M4.5 2.5L19.5 13.2L12.6 14.3L9.4 20.6L4.5 2.5Z" fill="#ffffff" stroke="#08090b" stroke-width="1.5" stroke-linejoin="round" />
+    </svg>
+  </div>
+
+  <script>
+    const QUERY = '消费硬件 · 从 0 到 1 · 带队落地'
+    const SUMMARY =
+      '林屿具备 5 年软硬协同产品经验，主导咖啡机配套 App 从 0 到 1 落地，带 4 人小队跑通配网与售后工单，上线半年将客服重复咨询压降三成，适合重交付的消费硬件团队。'
+    const CHIPS = ['角色：0→1 负责人', '团队：带 4 人小组', '结果：重复咨询 -30%']
+
+    function clamp01(v) { return Math.max(0, Math.min(1, v)) }
+    function smoothstep(a, b, x) {
+      const u = clamp01((x - a) / (b - a))
+      return u * u * (3 - 2 * u)
+    }
+    function lerp(a, b, t) { return a + (b - a) * t }
+
+    const els = {
+      searchBar: document.getElementById('searchBar'),
+      searchText: document.getElementById('searchText'),
+      poolCount: document.getElementById('poolCount'),
+      matchBadge: document.getElementById('matchBadge'),
+      cand0: document.getElementById('cand0'),
+      cand1: document.getElementById('cand1'),
+      cand2: document.getElementById('cand2'),
+      evidencePill: document.getElementById('evidencePill'),
+      hl1: document.getElementById('hl1'),
+      hl2: document.getElementById('hl2'),
+      hl3: document.getElementById('hl3'),
+      aiPill: document.getElementById('aiPill'),
+      aiCard: document.getElementById('aiCard'),
+      aiChips: document.getElementById('aiChips'),
+      aiSummary: document.getElementById('aiSummary'),
+      aiTraceNum: document.getElementById('aiTraceNum'),
+      aiTraceFoot: document.getElementById('aiTraceFoot'),
+      actionNote: document.getElementById('actionNote'),
+      actionBtn: document.getElementById('actionBtn'),
+      cursor: document.getElementById('cursor'),
+    }
+
+    // Pure deterministic state function: same t always draws the exact same frame
+    window.renderAt = function renderAt(tRaw) {
+      const t = ((tRaw % 12) + 12) % 12
+
+      // Beat 1 (0.0 -> 2.8s): Natural language search typing & pool filtering 4,128 -> 3
+      const typeP = smoothstep(0.35, 2.15, t)
+      const typedChars = Math.round(typeP * QUERY.length)
+      const isSearching = t >= 0.25 && t < 2.65
+      els.searchBar.className = 'search-bar' + (isSearching ? ' is-accent' : '')
+      els.searchText.innerHTML =
+        (typedChars > 0 ? QUERY.slice(0, typedChars) : '<span style="color:#636871">输入岗位画像或自然语言检索…</span>') +
+        (isSearching ? '<span class="caret"></span>' : '')
+
+      const filterP = smoothstep(1.6, 2.55, t)
+      const shownCount = Math.round(lerp(4128, 3, filterP))
+      els.poolCount.innerHTML = filterP > 0.92 ? '命中 <strong>3</strong> 位高匹配' : `人才库 <strong>${shownCount.toLocaleString('en-US')}</strong> 份`
+      els.matchBadge.textContent = filterP > 0.92 ? '3 MATCHES' : `${shownCount}`
+
+      // Candidate 0 interaction: hover (2.3-2.9), press (2.9-3.15), selected (3.15+)
+      const candHover = t >= 2.4 && t < 3.15
+      const candPressed = t >= 2.85 && t < 3.12
+      const candSelected = t >= 3.12
+      els.cand0.className =
+        'cand-item' +
+        (candSelected ? ' is-selected' : '') +
+        (candHover ? ' is-hover' : '') +
+        (candPressed ? ' is-pressed' : '') +
+        (t >= 2.65 && t < 3.6 ? ' is-accent' : '')
+
+      // Secondary candidates softly dim once focus locks on 林屿
+      const dimOthers = t >= 3.12 ? 0.45 : 0.85
+      els.cand1.style.opacity = String(dimOthers)
+      els.cand2.style.opacity = String(dimOthers)
+
+      // Beat 2 (3.15 -> 6.3s): Progressive terracotta evidence highlight in original resume
+      const lit1 = t >= 3.55
+      const lit2 = t >= 4.25
+      const lit3 = t >= 4.95
+      const litCount = (lit1 ? 1 : 0) + (lit2 ? 1 : 0) + (lit3 ? 1 : 0)
+      els.hl1.className = 'hl' + (lit1 ? ' is-lit' : '')
+      els.hl2.className = 'hl' + (lit2 ? ' is-lit' : '')
+      els.hl3.className = 'hl' + (lit3 ? ' is-lit' : '')
+
+      const evidenceActive = t >= 3.45 && t < 6.5
+      els.evidencePill.className = 'status-pill' + (evidenceActive ? ' is-accent' : '')
+      els.evidencePill.textContent =
+        litCount === 0 ? '待解析' : litCount < 3 ? `定位证据 ${litCount}/3` : '已锁定 3 处原文证据'
+
+      // Beat 3 (5.6 -> 9.2s): Right AI workbench streams chips & recommendation summary
+      const aiActive = t >= 5.6 && t < 9.55
+      els.aiCard.className = 'ai-card' + (aiActive ? ' is-accent' : '')
+      els.aiPill.className = 'status-pill' + (aiActive ? ' is-accent' : '')
+      els.aiPill.textContent =
+        t < 5.6 ? '等待证据锁定' : t < 9.1 ? '正在提炼推荐摘要…' : t < 10.35 ? '摘要已就绪' : '报告已归档'
+      els.aiTraceNum.textContent = `${litCount} / 3 原句`
+
+      const chipsShown = t < 5.75 ? 0 : t < 6.1 ? 1 : t < 6.45 ? 2 : 3
+      els.aiChips.innerHTML = CHIPS.slice(0, chipsShown)
+        .map((c) => `<span class="ai-chip">${c}</span>`)
+        .join('')
+
+      const sumP = smoothstep(6.0, 9.0, t)
+      const sumChars = Math.round(sumP * SUMMARY.length)
+      const typingSummary = t >= 6.0 && t < 9.05
+      els.aiSummary.innerHTML =
+        (sumChars > 0
+          ? SUMMARY.slice(0, sumChars)
+          : '<span style="color:#636871">选择候选人并锁定原句后，自动提炼结构化推荐摘要…</span>') +
+        (typingSummary ? '<span class="caret"></span>' : '')
+
+      // Beat 4 (9.2 -> 12.0s): Cursor moves to CTA button, presses (10.15-10.38), report ready
+      const btnReady = t >= 9.15 && t < 10.38
+      const btnPressed = t >= 10.12 && t < 10.38
+      const btnDone = t >= 10.38
+      els.actionBtn.className =
+        'action-btn' +
+        (btnReady ? ' is-accent' : '') +
+        (btnPressed ? ' is-pressed' : '') +
+        (btnDone ? ' is-done' : '')
+      els.actionBtn.textContent = btnDone ? '✓ 推荐报告已生成' : '生成推荐报告'
+      els.actionNote.textContent = btnDone
+        ? '已附注 3 条原句索引 · 可直接微调发给客户'
+        : '确认证据后一键整理客户推荐报告'
+
+      // Simulated cursor path (appears during Beat 1->2 click & Beat 4 CTA click)
+      let cx = 640, cy = 420, cOp = 0
+      if (t >= 2.0 && t < 3.6) {
+        const moveP = smoothstep(2.05, 2.78, t)
+        cx = lerp(340, 126, moveP)
+        cy = lerp(190, 138, moveP)
+        cOp = smoothstep(2.0, 2.25, t) * (1 - smoothstep(3.25, 3.55, t))
+      } else if (t >= 9.2 && t < 11.1) {
+        const moveP = smoothstep(9.25, 10.02, t)
+        cx = lerp(940, 1140, moveP)
+        cy = lerp(380, 488, moveP)
+        cOp = smoothstep(9.2, 9.45, t) * (1 - smoothstep(10.65, 11.05, t))
+      }
+      els.cursor.style.opacity = cOp.toFixed(3)
+      els.cursor.style.transform = `translate3d(${cx.toFixed(1)}px, ${cy.toFixed(1)}px, 0)`
+    }
+
+    // Default initial state
+    window.renderAt(4.6)
+  </script>
+</body>
+</html>

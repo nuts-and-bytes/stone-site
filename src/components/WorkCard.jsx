@@ -68,6 +68,21 @@ function HuntlineAppPreview() {
 }
 
 function WorkArtifactFrame({ work }) {
+  if (work.hasHuntlineDemo && work.media?.av1) {
+    return (
+      <div className="artifact-frame artifact-film artifact-film-dark">
+        <AmbientMotionPlate
+          av1Src={work.media.av1}
+          h264Src={work.media.h264}
+          poster={work.media.poster}
+          aspectRatio={work.media.aspectRatio}
+          alt={work.media.alt}
+          className="work-card-motion"
+        />
+      </div>
+    )
+  }
+
   if (work.hasHuntlineDemo) {
     return <HuntlineAppPreview />
   }
@@ -91,23 +106,13 @@ function WorkArtifactFrame({ work }) {
 
   if (work.artifactType === 'app') {
     return (
-      <div className="artifact-frame artifact-app">
-        <div className="artifact-app-bar" aria-hidden="true">
-          <span className="artifact-app-title">
-            <span className="artifact-app-icon">健</span>
-            {work.shortTitle}
-          </span>
-          {work.appTabs && (
-            <span className="artifact-app-tabs">
-              {work.appTabs.map((t, idx) => (
-                <span key={t} className={idx === 0 ? 'is-on' : ''}>{t}</span>
-              ))}
-            </span>
-          )}
-        </div>
+      <div className="artifact-frame artifact-app artifact-film">
         <AmbientMotionPlate
           src={work.media.video}
+          av1Src={work.media.av1}
+          h264Src={work.media.h264}
           poster={work.media.poster}
+          aspectRatio={work.media.aspectRatio}
           alt={work.media.alt}
           className="work-card-motion"
         />

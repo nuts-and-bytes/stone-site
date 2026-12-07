@@ -6,7 +6,8 @@
   "scripts": {
     "dev": "vite",
     "build": "vite build && node scripts/prerender.mjs",
-    "preview": "vite preview"
+    "preview": "vite preview",
+    "film": "node scripts/film/render.mjs"
   },
   "dependencies": {
     "@vercel/blob": "^2.8.2",

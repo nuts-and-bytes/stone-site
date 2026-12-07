@@ -1,0 +1,594 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <title>Macro UI Film Compositor (WebGL2 3-Pass RGBA16F)</title>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    html, body { width: 100%; height: 100%; background: #000; overflow: hidden; }
+    canvas { display: block; width: 100vw; height: 100vh; }
+  </style>
+</head>
+<body>
+  <canvas id="gl"></canvas>
+  <script>
+    const canvas = document.getElementById('gl')
+    const gl = canvas.getContext('webgl2', {
+      alpha: false,
+      antialias: false,
+      depth: false,
+      stencil: false,
+      preserveDrawingBuffer: true,
+      powerPreference: 'high-performance',
+    })
+    if (!gl) throw new Error('WebGL2 unavailable')
+
+    const extFloat = gl.getExtension('EXT_color_buffer_float')
+    const extLin = gl.getExtension('OES_texture_float_linear')
+    const extHalfLin = gl.getExtension('OES_texture_half_float_linear')
+    const extAniso = gl.getExtension('EXT_texture_filter_anisotropic')
+    if (!extFloat) throw new Error('EXT_color_buffer_float unavailable')
+
+    const VS = `#version 300 es
+      precision highp float;
+      const vec2 POS[3] = vec2[3](vec2(-1.0,-1.0), vec2(3.0,-1.0), vec2(-1.0,3.0));
+      out vec2 vUv;
+      void main() {
+        vec2 p = POS[gl_VertexID];
+        vUv = p * 0.5 + 0.5;
+        gl_Position = vec4(p, 0.0, 1.0);
+      }
+    `
+
+    // Pass 1: Ray-intersected floating rounded glass screen (z=0) + ultra-dark charcoal desk (z=-36pt)
+    // Outputs linear RGB + hit depth in alpha channel (RGBA16F)
+    const FS_SCENE = `#version 300 es
+      precision highp float;
+      in vec2 vUv;
+      out vec4 fragColor;
+
+      uniform sampler2D uUiTex;
+      uniform vec2 uRes;
+      uniform vec2 uScreenSize; // e.g. 1280 x 800 pt
+      uniform vec3 uCamPos;
+      uniform vec3 uCamRight;
+      uniform vec3 uCamUp;
+      uniform vec3 uCamFwd;
+      uniform float uTanHalfFov;
+      uniform vec2 uFocusPt;     // focal point on glass plane (pt)
+      uniform float uCornerRadius;
+      uniform float uDeskZ;      // -36.0 pt
+      uniform vec3 uDeskBase;
+      uniform vec3 uWarmTint;
+      uniform float uUiGain;
+      uniform vec3 uRimColor;
+
+      float sdRoundedBox(vec2 p, vec2 b, float r) {
+        vec2 q = abs(p) - b + vec2(r);
+        return length(max(q, 0.0)) + min(max(q.x, q.y), 0.0) - r;
+      }
+
+      void main() {
+        float aspect = uRes.x / uRes.y;
+        vec2 ndc = vUv * 2.0 - 1.0;
+        vec3 ro = uCamPos;
+        vec3 rd = normalize(
+          uCamFwd +
+          uCamRight * (ndc.x * aspect * uTanHalfFov) +
+          uCamUp * (ndc.y * uTanHalfFov)
+        );
+
+        vec2 halfSize = uScreenSize * 0.5;
+        // Background ultra-deep void
+        vec3 col = vec3(0.0005, 0.0005, 0.0006);
+        float hitDepth = 4200.0;
+
+        // 1. Intersect desk plane z = uDeskZ
+        if (rd.z < -1e-5) {
+          float td = (uDeskZ - ro.z) / rd.z;
+          if (td > 0.0) {
+            vec2 dp = ro.xy + rd.xy * td;
+            hitDepth = td;
+
+            // Desk surface color (ultra-deep obsidian for dark UI, rich matte dark walnut for light UI)
+            vec3 deskBase = uDeskBase;
+
+            // Subtle warm spill onto desk near lamp/screen
+            vec2 lampCenter = uFocusPt + vec2(-260.0, -200.0);
+            float lampDist = length(dp - lampCenter);
+            float deskWarm = exp(-(lampDist * lampDist) / (680.0 * 680.0));
+            vec3 deskCol = deskBase + uWarmTint * 0.28 * deskWarm;
+
+            // Soft contact shadow cast by floating glass screen onto z=-36 desk
+            float dBox = sdRoundedBox(dp, halfSize + vec2(8.0), uCornerRadius + 8.0);
+            float contactShadow = smoothstep(-28.0, 96.0, dBox);
+            float innerShadow = smoothstep(-10.0, 26.0, dBox);
+            deskCol *= mix(0.08, 1.0, contactShadow * 0.72 + innerShadow * 0.28);
+
+            // Faint glossy bounce from screen bottom/edges
+            float edgeGlow = exp(-max(dBox, 0.0) / 85.0) * 0.0045;
+            deskCol += vec3(0.7, 0.62, 0.56) * edgeGlow;
+
+            col = deskCol;
+          }
+        }
+
+        // 2. Intersect floating glass screen plane z = 0
+        if (abs(rd.z) > 1e-5) {
+          float ts = (0.0 - ro.z) / rd.z;
+          if (ts > 0.0 && ts < hitDepth) {
+            vec2 sp = ro.xy + rd.xy * ts;
+            float sd = sdRoundedBox(sp, halfSize, uCornerRadius);
+            if (sd <= 0.8) {
+              float edgeAA = smoothstep(0.8, -0.8, sd);
+              // Map screen plane pt -> texture UV (y flipped so +Y is top in UI)
+              vec2 uiUv = vec2(
+                (sp.x + halfSize.x) / uScreenSize.x,
+                1.0 - (sp.y + halfSize.y) / uScreenSize.y
+              );
+
+              // Sample linear color from SRGB8_ALPHA8 texture
+              vec3 uiCol = texture(uUiTex, clamp(uiUv, 0.0, 1.0)).rgb;
+
+              uiCol = max(uiCol - vec3(0.0004), vec3(0.0));
+              uiCol *= uUiGain;
+
+              // Warm lamp/window light spot centered (-260, -200pt) relative to focal point, radius ~620pt
+              vec2 spotCenter = uFocusPt + vec2(-260.0, -200.0);
+              float dSpot = length(sp - spotCenter) / 620.0;
+              float warmSpot = pow(clamp(1.0 - dSpot * dSpot, 0.0, 1.0), 2.4);
+              vec3 warmTint = uWarmTint * warmSpot;
+
+              // Fresnel sheen on glass: pow(1 - N·V, 4)
+              vec3 N = vec3(0.0, 0.0, 1.0);
+              vec3 V = normalize(-rd);
+              float fresnel = pow(1.0 - max(dot(N, V), 0.0), 4.0);
+              vec3 fresnelCol = vec3(0.022, 0.020, 0.019) * fresnel;
+
+              // 1.6pt crisp bevel/rim specular around rounded glass perimeter
+              float rimMask = smoothstep(-2.8, -1.1, sd) * smoothstep(0.6, -0.5, sd);
+              float rimGrad = 0.55 + 0.45 * clamp((-sp.x / halfSize.x + sp.y / halfSize.y) * 0.5 + 0.5, 0.0, 1.0);
+              vec3 rimCol = uRimColor * rimMask * rimGrad;
+
+              vec3 glassCol = uiCol + warmTint + fresnelCol + rimCol;
+              col = mix(col, glassCol, edgeAA);
+              if (edgeAA > 0.5) {
+                hitDepth = ts;
+              }
+            }
+          }
+        }
+
+        fragColor = vec4(col, hitDepth);
+      }
+    `
+
+    // Pass 2: Golden-angle 192-tap bokeh DOF with mip selection & scatter-as-gather occlusion check
+    const FS_DOF = `#version 300 es
+      precision highp float;
+      in vec2 vUv;
+      out vec4 fragColor;
+
+      uniform sampler2D uSceneTex;
+      uniform vec2 uRes;
+      uniform float uFocusDist;
+      uniform float uDofGain;
+      uniform float uBokehScale;
+
+      const int TAPS = 192;
+      const float GOLDEN_ANGLE = 2.399963229728653;
+
+      float computeCocPx(float depth) {
+        float rel = abs(depth - uFocusDist) / max(uFocusDist, 1.0);
+        // ±1.2% sharp focus band
+        float band = max(0.0, rel - 0.012);
+        float maxBlurPx = uRes.x * 0.045;
+        float coc = band * uRes.x * uDofGain * uBokehScale;
+        return clamp(coc, 0.0, maxBlurPx);
+      }
+
+      void main() {
+        vec4 center = textureLod(uSceneTex, vUv, 0.0);
+        float centerDepth = center.a;
+        float centerCoc = computeCocPx(centerDepth);
+
+        // Max gather radius (allow slightly larger foreground bleed when bokehScale rises)
+        float maxBlurPx = uRes.x * 0.045;
+        float gatherRadius = clamp(max(centerCoc, uRes.x * 0.018 * uBokehScale), 1.5, maxBlurPx);
+
+        vec3 accum = center.rgb * 1.0;
+        float wSum = 1.0;
+
+        vec2 pxToUv = 1.0 / uRes;
+        float invN = 1.0 / float(TAPS);
+
+        for (int i = 0; i < TAPS; i++) {
+          float fi = float(i) + 0.5;
+          float rNorm = sqrt(fi * invN);
+          float angle = fi * GOLDEN_ANGLE;
+          float rPx = rNorm * gatherRadius;
+
+          vec2 offsetUv = vec2(cos(angle), sin(angle)) * rPx * pxToUv;
+          vec2 tapUv = clamp(vUv + offsetUv, vec2(0.001), vec2(0.999));
+
+          // Select mip level smoothly from tap radius for creamy bokeh without noise
+          float mip = clamp(log2(max(1.0, rPx * 0.28)), 0.0, 4.5);
+          vec4 tap = textureLod(uSceneTex, tapUv, mip);
+          float tapCoc = computeCocPx(tap.a);
+
+          // Scatter-as-gather: sample contributes ONLY if its own blur circle covers this pixel
+          float cover = smoothstep(rPx - 2.4, rPx + 2.4, tapCoc);
+
+          // If background pixel is blurred, allow soft contribution; suppress sharp fg halo bleed
+          float bgAllow = (tap.a >= centerDepth - 2.0) ? smoothstep(rPx - 2.4, rPx + 2.4, centerCoc) : 0.0;
+          float w = max(cover, bgAllow * smoothstep(0.0, 3.0, tapCoc));
+
+          // Slight energy conservation for larger CoC taps
+          w *= 1.0 / (1.0 + tapCoc * 0.015);
+
+          accum += tap.rgb * w;
+          wSum += w;
+        }
+
+        vec3 blurred = accum / max(wSum, 1e-5);
+        fragColor = vec4(blurred, centerDepth);
+      }
+    `
+
+    // Pass 3: Filmic finish — exposure 1.75, mip 3/5/7 bloom (>0.22), ACES tone map, vignette 0.6, seeded film grain 0.05
+    const FS_FILM = `#version 300 es
+      precision highp float;
+      in vec2 vUv;
+      out vec4 fragColor;
+
+      uniform sampler2D uDofTex;
+      uniform vec2 uRes;
+      uniform float uExposure;
+      uniform float uBloomThresh;
+      uniform float uBloomGain;
+      uniform float uVignette;
+      uniform float uGrain;
+      uniform float uSeed;
+
+      vec3 thresholdBloom(vec3 c) {
+        float lum = dot(c, vec3(0.2126, 0.7152, 0.0722));
+        float soft = smoothstep(uBloomThresh, uBloomThresh + 0.38, lum);
+        return c * soft;
+      }
+
+      vec3 sampleMipBloom(vec2 uv, float lod) {
+        vec2 texel = exp2(lod) / uRes;
+        vec3 s = vec3(0.0);
+        s += thresholdBloom(textureLod(uDofTex, uv, lod).rgb) * 0.28;
+        s += thresholdBloom(textureLod(uDofTex, uv + vec2( texel.x,  texel.y), lod).rgb) * 0.18;
+        s += thresholdBloom(textureLod(uDofTex, uv + vec2(-texel.x,  texel.y), lod).rgb) * 0.18;
+        s += thresholdBloom(textureLod(uDofTex, uv + vec2( texel.x, -texel.y), lod).rgb) * 0.18;
+        s += thresholdBloom(textureLod(uDofTex, uv + vec2(-texel.x, -texel.y), lod).rgb) * 0.18;
+        return s;
+      }
+
+      vec3 acesFilm(vec3 x) {
+        const float a = 2.51;
+        const float b = 0.03;
+        const float c = 2.43;
+        const float d = 0.59;
+        const float e = 0.14;
+        return clamp((x * (a * x + b)) / (x * (c * x + d) + e), 0.0, 1.0);
+      }
+
+      float hash12(vec2 p) {
+        vec3 p3 = fract(vec3(p.xyx) * 0.1031);
+        p3 += dot(p3, p3.yzx + 33.33);
+        return fract((p3.x + p3.y) * p3.z);
+      }
+
+      vec3 linearToSrgb(vec3 c) {
+        vec3 lo = c * 12.92;
+        vec3 hi = 1.055 * pow(max(c, vec3(0.0)), vec3(1.0 / 2.4)) - 0.055;
+        return mix(lo, hi, step(vec3(0.0031308), c));
+      }
+
+      void main() {
+        vec3 col = textureLod(uDofTex, vUv, 0.0).rgb;
+
+        // Multi-level mip bloom (mip 3, 5, 7)
+        vec3 bloom3 = sampleMipBloom(vUv, 3.0);
+        vec3 bloom5 = sampleMipBloom(vUv, 5.0);
+        vec3 bloom7 = sampleMipBloom(vUv, 7.0);
+        col += (bloom3 * 0.20 + bloom5 * 0.18 + bloom7 * 0.14) * uBloomGain;
+
+        // Exposure
+        col *= uExposure;
+
+        // ACES filmic highlight roll-off
+        col = acesFilm(col);
+
+        // Vignette
+        vec2 p = vUv * 2.0 - 1.0;
+        p.x *= uRes.x / uRes.y * 0.62;
+        float vig = clamp(1.0 - dot(p, p) * 0.34 * uVignette, 0.32, 1.0);
+        col *= vig;
+
+        // Convert to display sRGB before adding subtle perceptual film grain
+        col = linearToSrgb(col);
+
+        // Per-frame seeded fine film grain
+        vec2 grainCoord = floor(gl_FragCoord.xy) + vec2(uSeed * 137.3, uSeed * 293.7);
+        float n = (hash12(grainCoord) + hash12(grainCoord + 19.19) - 1.0);
+        float lum = dot(col, vec3(0.299, 0.587, 0.114));
+        float grainWeight = mix(0.65, 1.0, smoothstep(0.02, 0.35, lum)) * (1.0 - 0.42 * smoothstep(0.75, 1.0, lum));
+        col = clamp(col + n * uGrain * grainWeight, 0.0, 1.0);
+
+        fragColor = vec4(col, 1.0);
+      }
+    `
+
+    function compile(type, src) {
+      const sh = gl.createShader(type)
+      gl.shaderSource(sh, src)
+      gl.compileShader(sh)
+      if (!gl.getShaderParameter(sh, gl.COMPILE_STATUS)) {
+        throw new Error(gl.getShaderInfoLog(sh))
+      }
+      return sh
+    }
+
+    function createProgram(fsSrc) {
+      const p = gl.createProgram()
+      gl.attachShader(p, compile(gl.VERTEX_SHADER, VS))
+      gl.attachShader(p, compile(gl.FRAGMENT_SHADER, fsSrc))
+      gl.linkProgram(p)
+      if (!gl.getProgramParameter(p, gl.LINK_STATUS)) {
+        throw new Error(gl.getProgramInfoLog(p))
+      }
+      return p
+    }
+
+    const progScene = createProgram(FS_SCENE)
+    const progDof = createProgram(FS_DOF)
+    const progFilm = createProgram(FS_FILM)
+    const vao = gl.createVertexArray()
+
+    function createFbo(w, h) {
+      const tex = gl.createTexture()
+      gl.bindTexture(gl.TEXTURE_2D, tex)
+      gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA16F, w, h, 0, gl.RGBA, gl.HALF_FLOAT, null)
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR)
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR)
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE)
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE)
+
+      const fbo = gl.createFramebuffer()
+      gl.bindFramebuffer(gl.FRAMEBUFFER, fbo)
+      gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, tex, 0)
+      const status = gl.checkFramebufferStatus(gl.FRAMEBUFFER)
+      if (status !== gl.FRAMEBUFFER_COMPLETE) {
+        throw new Error('FBO incomplete: ' + status.toString(16))
+      }
+      gl.bindFramebuffer(gl.FRAMEBUFFER, null)
+      return { fbo, tex, w, h }
+    }
+
+    let outW = 1440
+    let outH = 900
+    let sceneTarget = null
+    let dofTarget = null
+    let uiTex = gl.createTexture()
+
+    function ensureSize(w, h) {
+      if (sceneTarget && sceneTarget.w === w && sceneTarget.h === h) return
+      outW = w
+      outH = h
+      canvas.width = w
+      canvas.height = h
+      if (sceneTarget) {
+        gl.deleteFramebuffer(sceneTarget.fbo)
+        gl.deleteTexture(sceneTarget.tex)
+      }
+      if (dofTarget) {
+        gl.deleteFramebuffer(dofTarget.fbo)
+        gl.deleteTexture(dofTarget.tex)
+      }
+      sceneTarget = createFbo(w, h)
+      dofTarget = createFbo(w, h)
+    }
+
+    // Vector math helpers
+    function sub(a, b) { return [a[0] - b[0], a[1] - b[1], a[2] - b[2]] }
+    function cross(a, b) {
+      return [
+        a[1] * b[2] - a[2] * b[1],
+        a[2] * b[0] - a[0] * b[2],
+        a[0] * b[1] - a[1] * b[0],
+      ]
+    }
+    function norm(v) {
+      const l = Math.hypot(v[0], v[1], v[2]) || 1
+      return [v[0] / l, v[1] / l, v[2] / l]
+    }
+    function rotateAroundAxis(v, axis, rad) {
+      const c = Math.cos(rad), s = Math.sin(rad)
+      const dot = v[0] * axis[0] + v[1] * axis[1] + v[2] * axis[2]
+      const cr = cross(axis, v)
+      return [
+        v[0] * c + cr[0] * s + axis[0] * dot * (1 - c),
+        v[1] * c + cr[1] * s + axis[1] * dot * (1 - c),
+        v[2] * c + cr[2] * s + axis[2] * dot * (1 - c),
+      ]
+    }
+
+    function computeCamera(shot) {
+      const deg = Math.PI / 180
+      const elev = shot.elev * deg
+      const azim = shot.azim * deg
+      const roll = shot.roll * deg
+      const dist = shot.distance
+
+      // Target lies on glass plane z = 0
+      const target = [shot.targetX, shot.targetY, 0]
+      // Camera sits in front (+z), below (-y in screen coordinates? Wait: +Y is UP in screen space!)
+      // Looking obliquely from bottom-left-front toward the target on z=0:
+      // elev = angle from glass normal (+z) or from horizontal?
+      // At elev = 54 deg from glass plane (steep oblique angle), z = dist * sin(elev), horiz = dist * cos(elev)
+      const horiz = dist * Math.cos(elev)
+      const camPos = [
+        target[0] + horiz * Math.sin(azim),
+        target[1] - horiz * Math.cos(azim),
+        dist * Math.sin(elev),
+      ]
+
+      const fwd = norm(sub(target, camPos))
+      const worldUp = [0, 0, 1]
+      let right = norm(cross(fwd, worldUp))
+      let up = norm(cross(right, fwd))
+
+      // Apply camera roll around forward axis
+      right = norm(rotateAroundAxis(right, fwd, roll))
+      up = norm(rotateAroundAxis(up, fwd, roll))
+
+      // Focus distance from camera to focal point on glass plane z = 0
+      const focusPt = [shot.focusX, shot.focusY, 0]
+      const focusDist = Math.hypot(
+        focusPt[0] - camPos[0],
+        focusPt[1] - camPos[1],
+        focusPt[2] - camPos[2]
+      )
+
+      return {
+        camPos,
+        right,
+        up,
+        fwd,
+        tanHalfFov: Math.tan((shot.fov * 0.5) * deg),
+        focusDist,
+        focusPt: [shot.focusX, shot.focusY],
+      }
+    }
+
+    let lastBase64 = ''
+
+    window.renderFrame = async function renderFrame({
+      imageUrl,
+      width,
+      height,
+      screenW,
+      screenH,
+      shot,
+      seed,
+    }) {
+      ensureSize(width, height)
+
+      // Load UI PNG via Image + createImageBitmap
+      const img = await new Promise((resolve, reject) => {
+        const el = new Image()
+        el.crossOrigin = 'anonymous'
+        el.onload = () => resolve(el)
+        el.onerror = (e) => reject(new Error('Failed to load UI frame: ' + imageUrl))
+        el.src = imageUrl
+      })
+
+      gl.bindTexture(gl.TEXTURE_2D, uiTex)
+      // Upload as SRGB8_ALPHA8 so shader reads linear color automatically!
+      gl.texImage2D(gl.TEXTURE_2D, 0, gl.SRGB8_ALPHA8, gl.RGBA, gl.UNSIGNED_BYTE, img)
+      gl.generateMipmap(gl.TEXTURE_2D)
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR)
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR)
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE)
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE)
+      if (extAniso) {
+        const maxAniso = gl.getParameter(extAniso.MAX_TEXTURE_MAX_ANISOTROPY_EXT)
+        gl.texParameterf(gl.TEXTURE_2D, extAniso.TEXTURE_MAX_ANISOTROPY_EXT, Math.min(16, maxAniso))
+      }
+
+      const cam = computeCamera(shot)
+      gl.bindVertexArray(vao)
+
+      const grade = shot.grade || {}
+      const deskBase = grade.deskBase || [0.0012, 0.0012, 0.0014]
+      const warmTint = grade.warmTint || [0.013, 0.0076, 0.0038]
+      const rimColor = grade.rimColor || [0.18, 0.145, 0.115]
+      const uiGain = grade.uiGain ?? 1.08
+      const baseExposure = grade.exposure ?? 1.75
+      const bloomThresh = grade.bloomThresh ?? 0.22
+      const bloomGain = grade.bloomGain ?? 1.0
+      const vignette = grade.vignette ?? 0.6
+      const grain = grade.grain ?? 0.05
+
+      // PASS 1: Scene -> sceneTarget (RGBA16F)
+      gl.bindFramebuffer(gl.FRAMEBUFFER, sceneTarget.fbo)
+      gl.viewport(0, 0, outW, outH)
+      gl.useProgram(progScene)
+      gl.activeTexture(gl.TEXTURE0)
+      gl.bindTexture(gl.TEXTURE_2D, uiTex)
+      gl.uniform1i(gl.getUniformLocation(progScene, 'uUiTex'), 0)
+      gl.uniform2f(gl.getUniformLocation(progScene, 'uRes'), outW, outH)
+      gl.uniform2f(gl.getUniformLocation(progScene, 'uScreenSize'), screenW, screenH)
+      gl.uniform3fv(gl.getUniformLocation(progScene, 'uCamPos'), cam.camPos)
+      gl.uniform3fv(gl.getUniformLocation(progScene, 'uCamRight'), cam.right)
+      gl.uniform3fv(gl.getUniformLocation(progScene, 'uCamUp'), cam.up)
+      gl.uniform3fv(gl.getUniformLocation(progScene, 'uCamFwd'), cam.fwd)
+      gl.uniform1f(gl.getUniformLocation(progScene, 'uTanHalfFov'), cam.tanHalfFov)
+      gl.uniform2fv(gl.getUniformLocation(progScene, 'uFocusPt'), cam.focusPt)
+      gl.uniform1f(gl.getUniformLocation(progScene, 'uCornerRadius'), 14.0)
+      gl.uniform1f(gl.getUniformLocation(progScene, 'uDeskZ'), -36.0)
+      gl.uniform3fv(gl.getUniformLocation(progScene, 'uDeskBase'), deskBase)
+      gl.uniform3fv(gl.getUniformLocation(progScene, 'uWarmTint'), warmTint)
+      gl.uniform1f(gl.getUniformLocation(progScene, 'uUiGain'), uiGain)
+      gl.uniform3fv(gl.getUniformLocation(progScene, 'uRimColor'), rimColor)
+      gl.drawArrays(gl.TRIANGLES, 0, 3)
+
+      gl.bindTexture(gl.TEXTURE_2D, sceneTarget.tex)
+      gl.generateMipmap(gl.TEXTURE_2D)
+
+      // PASS 2: Golden-Angle 192-tap DOF -> dofTarget (RGBA16F)
+      gl.bindFramebuffer(gl.FRAMEBUFFER, dofTarget.fbo)
+      gl.viewport(0, 0, outW, outH)
+      gl.useProgram(progDof)
+      gl.activeTexture(gl.TEXTURE0)
+      gl.bindTexture(gl.TEXTURE_2D, sceneTarget.tex)
+      gl.uniform1i(gl.getUniformLocation(progDof, 'uSceneTex'), 0)
+      gl.uniform2f(gl.getUniformLocation(progDof, 'uRes'), outW, outH)
+      gl.uniform1f(gl.getUniformLocation(progDof, 'uFocusDist'), cam.focusDist)
+      gl.uniform1f(gl.getUniformLocation(progDof, 'uDofGain'), shot.dofGain ?? 0.34)
+      gl.uniform1f(gl.getUniformLocation(progDof, 'uBokehScale'), shot.bokehScale ?? 1.0)
+      gl.drawArrays(gl.TRIANGLES, 0, 3)
+
+      gl.bindTexture(gl.TEXTURE_2D, dofTarget.tex)
+      gl.generateMipmap(gl.TEXTURE_2D)
+
+      // PASS 3: Film finish -> Canvas
+      gl.bindFramebuffer(gl.FRAMEBUFFER, null)
+      gl.viewport(0, 0, outW, outH)
+      gl.useProgram(progFilm)
+      gl.activeTexture(gl.TEXTURE0)
+      gl.bindTexture(gl.TEXTURE_2D, dofTarget.tex)
+      gl.uniform1i(gl.getUniformLocation(progFilm, 'uDofTex'), 0)
+      gl.uniform2f(gl.getUniformLocation(progFilm, 'uRes'), outW, outH)
+      gl.uniform1f(gl.getUniformLocation(progFilm, 'uExposure'), baseExposure * (shot.exposureScale ?? 1.0))
+      gl.uniform1f(gl.getUniformLocation(progFilm, 'uBloomThresh'), bloomThresh)
+      gl.uniform1f(gl.getUniformLocation(progFilm, 'uBloomGain'), bloomGain)
+      gl.uniform1f(gl.getUniformLocation(progFilm, 'uVignette'), vignette)
+      gl.uniform1f(gl.getUniformLocation(progFilm, 'uGrain'), grain)
+      gl.uniform1f(gl.getUniformLocation(progFilm, 'uSeed'), seed)
+      gl.drawArrays(gl.TRIANGLES, 0, 3)
+      gl.finish()
+
+      // Encode via canvas.toBlob -> base64 (avoids CDP Page.captureScreenshot hang on 2880px!)
+      const blob = await new Promise((resolve) => canvas.toBlob(resolve, 'image/png'))
+      const dataUrl = await new Promise((resolve, reject) => {
+        const reader = new FileReader()
+        reader.onload = () => resolve(reader.result)
+        reader.onerror = reject
+        reader.readAsDataURL(blob)
+      })
+      const comma = dataUrl.indexOf(',')
+      lastBase64 = dataUrl.slice(comma + 1)
+      return lastBase64.length
+    }
+
+    window.readChunk = function readChunk(offset, size) {
+      return lastBase64.slice(offset, offset + size)
+    }
+  </script>
+</body>
+</html>

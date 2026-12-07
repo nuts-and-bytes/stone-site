@@ -216,7 +216,10 @@ export default function WorkModal({ slug, onSelect, onClose }) {
                   <a href={work.liveUrl} target="_blank" rel="noopener noreferrer" aria-label={`打开 ${work.title}`}>
                     <AmbientMotionPlate
                       src={work.media.video}
+                      av1Src={work.media.av1}
+                      h264Src={work.media.h264}
                       poster={work.media.poster}
+                      aspectRatio={work.media.aspectRatio}
                       url={work.artifactType === 'reading' ? work.folioLabel : null}
                       alt={work.media.alt}
                     />
