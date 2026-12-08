@@ -34,56 +34,416 @@ html[data-theme-reveal='1']::view-transition-new(root) {
   will-change: clip-path;
 }
 
-/* ═══ Navbar 右侧工具组（主题切换 + GitHub） ═══ */
-.nav .nav-tools {
+/* ═══ Editorial Masthead Navbar（50px 极简杂志报头 · 零冗余胶囊） ═══ */
+.nav.editorial-nav {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  z-index: 90;
+  border: 0;
+  border-bottom: 1px solid transparent;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+  overflow: visible;
+  padding-top: env(safe-area-inset-top, 0px);
+  transition:
+    background-color 0.28s var(--ease),
+    border-color 0.28s var(--ease),
+    box-shadow 0.28s var(--ease);
+}
+
+.nav.editorial-nav.nav-scrolled {
+  background: rgba(250, 247, 242, 0.84);
+  border-bottom-color: rgba(28, 25, 23, 0.08);
+  -webkit-backdrop-filter: blur(16px) saturate(140%);
+  backdrop-filter: blur(16px) saturate(140%);
+  box-shadow: 0 1px 0 rgba(255, 255, 255, 0.45);
+}
+
+.nav.editorial-nav .nav-inner {
+  max-width: 1020px;
+  margin: 0 auto;
+  height: 50px;
+  padding: 0 28px;
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: center;
+  gap: 16px;
+}
+
+/* 961px–1180px：为右侧书房黄铜拉灯绳留出呼吸区，避免与图标重影 */
+@media (min-width: 961px) and (max-width: 1180px) {
+  .nav.editorial-nav .nav-inner {
+    padding-right: 76px;
+  }
+}
+
+.nav.editorial-nav :is(button, a) {
+  text-shadow: none;
+}
+
+.nav.editorial-nav .nav-logo {
   display: inline-flex;
   align-items: center;
-  gap: 4px;
-  justify-self: end;
+  gap: 7px;
+  justify-self: start;
+  min-height: 36px;
+  padding: 2px 0;
+  color: var(--ink);
+  letter-spacing: 0;
+  transition: opacity 0.2s var(--ease);
 }
-.nav .nav-theme-btn {
+
+.nav.editorial-nav .nav-logo:hover {
+  opacity: 0.72;
+}
+
+.nav.editorial-nav .nav-logo:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 4px;
+  border-radius: 6px;
+}
+
+.nav.editorial-nav .nav-logo img {
+  display: block;
+  width: 20px;
+  height: 20px;
+  flex-shrink: 0;
+}
+
+.nav.editorial-nav .stone-wordmark {
+  font-family: Georgia, "Times New Roman", serif;
+  font-size: 20px;
+  font-weight: 400;
+  line-height: 1;
+  letter-spacing: -0.04em;
+  transform: translateY(-0.5px);
+}
+
+/* 居中纯文字导航：无图标、无外框，以 4px 陶土红微点标记当前位置 */
+.nav.editorial-nav .editorial-nav-links {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 40px;
-  height: 40px;
-  border-radius: 50%;
+  justify-self: center;
+  width: auto;
+  gap: 28px;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+}
+
+.nav.editorial-nav .editorial-nav-links :is(button, a) {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: auto;
+  min-height: 36px;
+  padding: 4px 2px;
+  border: 0;
+  border-radius: 4px;
+  background: transparent;
+  font-family: var(--sans);
+  font-size: 0.84375rem;
+  font-weight: 400;
+  line-height: 1;
+  letter-spacing: 0.04em;
   color: var(--ink-2);
-  transition: color 0.2s var(--ease), background-color 0.2s var(--ease), transform 0.25s var(--ease);
-}
-.nav .nav-theme-btn:hover {
-  color: var(--accent);
-  background: var(--accent-soft);
-}
-.nav .nav-theme-btn:active {
-  transform: scale(0.92);
-}
-.nav .nav-theme-btn:focus-visible {
-  outline: 2px solid var(--accent);
-  outline-offset: -2px;
-}
-.nav.nav-dark-backdrop .nav-theme-btn {
-  color: #faf7f2;
+  white-space: nowrap;
   text-shadow: none;
+  transform: none;
+  transition: color 0.2s var(--ease);
 }
-.nav.nav-dark-backdrop .nav-theme-btn:hover {
-  color: #f5b384;
-  background: rgba(250, 247, 242, 0.1);
+
+.nav.editorial-nav .editorial-nav-links :is(button, a)::after {
+  content: '';
+  display: block;
+  position: absolute;
+  left: 50%;
+  bottom: 2px;
+  width: 4px;
+  height: 4px;
+  border-radius: 50%;
+  background: var(--accent);
+  opacity: 0;
+  transform: translateX(-50%) scale(0.4);
+  transition: opacity 0.22s var(--ease), transform 0.22s var(--ease);
 }
+
+@media (hover: hover) and (pointer: fine) {
+  .nav.editorial-nav .editorial-nav-links :is(button, a):hover {
+    color: var(--ink);
+  }
+}
+
+.nav.editorial-nav .editorial-nav-links :is(button, a):active {
+  background: transparent;
+  transform: none;
+}
+
+.nav.editorial-nav .editorial-nav-links :is(button, a):focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 4px;
+}
+
+.nav.editorial-nav .editorial-nav-links .nav-active {
+  color: var(--ink);
+  font-weight: 500;
+  background: transparent;
+  box-shadow: none;
+}
+
+.nav.editorial-nav .editorial-nav-links .nav-active::after {
+  width: 4px;
+  opacity: 1;
+  transform: translateX(-50%) scale(1);
+}
+
+/* 右侧工具组（极轻 32px 幽灵图标按钮） */
+.nav.editorial-nav .nav-tools {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  justify-self: end;
+}
+
+.nav.editorial-nav .nav-theme-btn,
+.nav.editorial-nav .nav-github {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--ink-3);
+  transition: color 0.2s var(--ease), background-color 0.2s var(--ease), transform 0.2s var(--ease);
+}
+
+.nav.editorial-nav .nav-theme-btn:hover,
+.nav.editorial-nav .nav-github:hover {
+  color: var(--ink);
+  background: rgba(28, 25, 23, 0.055);
+}
+
+.nav.editorial-nav .nav-theme-btn:active,
+.nav.editorial-nav .nav-github:active {
+  transform: scale(0.92);
+  background: rgba(28, 25, 23, 0.08);
+}
+
+.nav.editorial-nav .nav-theme-btn:focus-visible,
+.nav.editorial-nav .nav-github:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+/* 1.5px 陶土红阅读进度微线（贴合报头底边，滚动后渐显） */
+.nav.editorial-nav .nav-progress {
+  position: absolute;
+  left: 0;
+  top: auto;
+  bottom: -1px;
+  height: 1.5px;
+  background: var(--accent);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.25s var(--ease);
+}
+
+.nav.editorial-nav .nav-progress.is-visible {
+  opacity: 0.72;
+}
+
+/* 深色区域背景态（日间滚动经过深色 Footer / 深色章节时） */
+.nav.editorial-nav.nav-dark-backdrop {
+  background: transparent;
+  border-bottom-color: transparent;
+  box-shadow: none;
+}
+
+.nav.editorial-nav.nav-dark-backdrop.nav-scrolled {
+  background: rgba(20, 18, 16, 0.8);
+  border-bottom-color: rgba(242, 236, 227, 0.1);
+  -webkit-backdrop-filter: blur(16px) saturate(135%);
+  backdrop-filter: blur(16px) saturate(135%);
+  box-shadow: none;
+}
+
+.nav.editorial-nav.nav-dark-backdrop .nav-logo {
+  color: #f2ece3;
+}
+
+.nav.editorial-nav.nav-dark-backdrop .nav-logo img {
+  filter: brightness(0) invert(1);
+}
+
+.nav.editorial-nav.nav-dark-backdrop .editorial-nav-links :is(button, a) {
+  color: rgba(242, 236, 227, 0.62);
+}
+
+.nav.editorial-nav.nav-dark-backdrop .editorial-nav-links :is(button, a):hover,
+.nav.editorial-nav.nav-dark-backdrop .editorial-nav-links .nav-active {
+  color: #f2ece3;
+}
+
+.nav.editorial-nav.nav-dark-backdrop .nav-theme-btn,
+.nav.editorial-nav.nav-dark-backdrop .nav-github {
+  color: rgba(242, 236, 227, 0.65);
+}
+
+.nav.editorial-nav.nav-dark-backdrop .nav-theme-btn:hover,
+.nav.editorial-nav.nav-dark-backdrop .nav-github:hover {
+  color: #f2ece3;
+  background: rgba(242, 236, 227, 0.08);
+}
+
+/* 桌面端首屏与锚点留白适配 50px 报头 */
+@media (min-width: 721px) {
+  section[id],
+  header[id] {
+    scroll-margin-top: 68px;
+  }
+  .moments-page {
+    padding-top: 96px;
+  }
+}
+
+/* 移动端（<=720px）：严守单行 48px，绝不折成两行，零横向溢出 */
 @media (max-width: 720px) {
-  .nav .nav-tools {
-    grid-column: 2;
-    grid-row: 1;
+  .nav.editorial-nav {
+    top: 0;
+    left: 0;
+    right: 0;
+    border-radius: 0;
+    border: 0;
+    border-bottom: 1px solid transparent;
+    background: transparent;
+    box-shadow: none;
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
   }
-  .nav .nav-github {
-    grid-column: auto;
-    grid-row: auto;
-    width: 38px;
-    height: 38px;
+
+  .nav.editorial-nav.nav-scrolled {
+    background: rgba(250, 247, 242, 0.88);
+    border-bottom-color: rgba(28, 25, 23, 0.08);
+    -webkit-backdrop-filter: blur(14px) saturate(135%);
+    backdrop-filter: blur(14px) saturate(135%);
   }
-  .nav .nav-theme-btn {
-    width: 38px;
-    height: 38px;
+
+  .nav.editorial-nav.nav-dark-backdrop.nav-scrolled {
+    background: rgba(20, 18, 16, 0.86);
+    border-bottom-color: rgba(242, 236, 227, 0.1);
+  }
+
+  .nav.editorial-nav .nav-inner {
+    height: 48px;
+    padding: 0 16px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+  }
+
+  .nav.editorial-nav .nav-logo {
+    gap: 5px;
+    min-height: 36px;
+    flex-shrink: 0;
+  }
+
+  .nav.editorial-nav .nav-logo img {
+    width: 18px;
+    height: 18px;
+  }
+
+  .nav.editorial-nav .stone-wordmark {
+    font-size: 17px;
+    letter-spacing: -0.04em;
+  }
+
+  .nav.editorial-nav .editorial-nav-links {
+    flex: 1 1 auto;
+    min-width: 0;
+    justify-content: center;
+    gap: clamp(8px, 3vw, 18px);
+  }
+
+  .nav.editorial-nav .editorial-nav-links :is(button, a) {
+    min-height: 36px;
+    padding: 4px 2px;
+    font-size: 0.8125rem;
+    letter-spacing: 0.02em;
+  }
+
+  .nav.editorial-nav .nav-tools {
+    flex-shrink: 0;
+    gap: 0;
+  }
+
+  .nav.editorial-nav .nav-theme-btn {
+    width: 32px;
+    height: 32px;
+  }
+
+  .nav.editorial-nav .nav-github {
+    display: none;
+  }
+
+  .hero {
+    padding-top: 86px;
+  }
+
+  .moments-page {
+    padding-top: 78px;
+  }
+
+  section[id],
+  header[id] {
+    scroll-margin-top: calc(64px + env(safe-area-inset-top, 0px));
+  }
+}
+
+@media (max-width: 380px) {
+  .nav.editorial-nav .nav-inner {
+    padding: 0 12px;
+    gap: 6px;
+  }
+  .nav.editorial-nav .stone-wordmark {
+    font-size: 15.5px;
+  }
+  .nav.editorial-nav .editorial-nav-links {
+    gap: 8px;
+  }
+  .nav.editorial-nav .editorial-nav-links :is(button, a) {
+    font-size: 0.78125rem;
+    letter-spacing: 0;
+  }
+}
+
+@media (prefers-reduced-transparency: reduce), (prefers-contrast: more) {
+  .nav.editorial-nav.nav-scrolled {
+    background: var(--paper);
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+    border-bottom-color: var(--hairline);
+  }
+  .nav.editorial-nav.nav-dark-backdrop.nav-scrolled {
+    background: #141210;
+    border-bottom-color: rgba(242, 236, 227, 0.18);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .nav.editorial-nav,
+  .nav.editorial-nav .editorial-nav-links :is(button, a)::after,
+  .nav.editorial-nav .nav-progress {
+    transition: none;
   }
 }
 
@@ -1789,37 +2149,41 @@ html[data-theme='dark'] body::after {
   opacity: 0.025;
 }
 
-/* 顶部胶囊导航在暗色模式下的暖炭玻璃态 */
-html[data-theme='dark'] .nav.nav,
-html[data-theme='dark'] .nav.nav.nav-scrolled {
-  background: rgba(24, 21, 18, 0.84);
-  border-color: rgba(242, 236, 227, 0.16);
-  box-shadow: 0 12px 30px -14px rgba(0, 0, 0, 0.65), inset 0 1px 0 rgba(242, 236, 227, 0.12);
-  -webkit-backdrop-filter: blur(16px) saturate(130%);
-  backdrop-filter: blur(16px) saturate(130%);
+/* 顶部极简报头在暗色模式下的暖墨玻璃态 */
+html[data-theme='dark'] .nav.editorial-nav {
+  background: transparent;
+  border-bottom-color: transparent;
+  box-shadow: none;
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
 }
-html[data-theme='dark'] .nav .stone-nav-tabs {
-  background: rgba(15, 13, 11, 0.55);
-  border-color: rgba(242, 236, 227, 0.14);
+html[data-theme='dark'] .nav.editorial-nav.nav-scrolled {
+  background: rgba(20, 18, 16, 0.8);
+  border-bottom-color: rgba(242, 236, 227, 0.1);
+  box-shadow: none;
+  -webkit-backdrop-filter: blur(16px) saturate(135%);
+  backdrop-filter: blur(16px) saturate(135%);
 }
-html[data-theme='dark'] .nav .stone-nav-tabs :is(button, a) {
-  color: #c5bcb0;
-  text-shadow: none;
+html[data-theme='dark'] .nav.editorial-nav .editorial-nav-links :is(button, a) {
+  color: var(--ink-2);
 }
-html[data-theme='dark'] .nav .nav-selection {
-  background: #f2ece3;
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.35);
+html[data-theme='dark'] .nav.editorial-nav .editorial-nav-links :is(button, a):hover,
+html[data-theme='dark'] .nav.editorial-nav .editorial-nav-links .nav-active {
+  color: var(--ink);
 }
-html[data-theme='dark'] .nav .stone-nav-tabs .nav-active {
-  color: #161412;
+html[data-theme='dark'] .nav.editorial-nav .nav-logo {
+  color: var(--ink);
 }
-html[data-theme='dark'] .nav .nav-logo,
-html[data-theme='dark'] .nav .nav-github,
-html[data-theme='dark'] .nav .nav-theme-btn {
-  color: #f2ece3;
-  text-shadow: none;
+html[data-theme='dark'] .nav.editorial-nav .nav-theme-btn,
+html[data-theme='dark'] .nav.editorial-nav .nav-github {
+  color: var(--ink-3);
 }
-html[data-theme='dark'] .nav .nav-logo img {
+html[data-theme='dark'] .nav.editorial-nav .nav-theme-btn:hover,
+html[data-theme='dark'] .nav.editorial-nav .nav-github:hover {
+  color: var(--ink);
+  background: rgba(242, 236, 227, 0.08);
+}
+html[data-theme='dark'] .nav.editorial-nav .nav-logo img {
   filter: brightness(0) invert(1);
 }
 
