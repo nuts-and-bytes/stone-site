@@ -499,29 +499,30 @@ async function main() {
     const h264Out = path.join(mediaDir, `${scene.outPrefix}.h264.mp4`)
     const posterOut = path.join(mediaDir, `${scene.outPrefix}-poster.webp`)
 
-    console.log('[film] Encoding crisp AV1 10-bit master (libsvtav1, crf=24, zero-denoise)...')
+    console.log('[film] Encoding crisp web-fast AV1 10-bit master (1920×1200, crf=30, zero-denoise)...')
     await runCommand(FFMPEG_BIN, [
       '-y',
       '-framerate', String(FPS),
       '-i', inputPattern,
+      '-vf', 'scale=1920:1200:flags=lanczos',
       '-c:v', 'libsvtav1',
       '-pix_fmt', 'yuv420p10le',
-      '-crf', '24',
+      '-crf', '30',
       '-preset', '6',
       '-svtav1-params', 'film-grain=0:tune=0:enable-overlays=1',
       '-movflags', '+faststart',
       av1Out,
     ])
 
-    console.log('[film] Encoding crisp H.264 1920×1200 fallback (crf=18)...')
+    console.log('[film] Encoding crisp web-fast H.264 1440×900 fallback (crf=22)...')
     await runCommand(FFMPEG_BIN, [
       '-y',
       '-framerate', String(FPS),
       '-i', inputPattern,
-      '-vf', 'scale=1920:1200:flags=lanczos',
+      '-vf', 'scale=1440:900:flags=lanczos',
       '-c:v', 'libx264',
       '-pix_fmt', 'yuv420p',
-      '-crf', '18',
+      '-crf', '22',
       '-preset', 'slow',
       '-movflags', '+faststart',
       h264Out,
@@ -533,9 +534,9 @@ async function main() {
     await runCommand(FFMPEG_BIN, [
       '-y',
       '-i', posterSrc,
-      '-vf', 'scale=1920:1200:flags=lanczos',
+      '-vf', 'scale=1280:800:flags=lanczos',
       '-c:v', 'libwebp',
-      '-quality', '94',
+      '-quality', '84',
       posterOut,
     ])
 

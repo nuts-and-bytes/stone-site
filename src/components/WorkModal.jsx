@@ -199,11 +199,13 @@ export default function WorkModal({ slug, onSelect, onClose, isDark = false }) {
               {work.hasRexBlueprint && hasDualStage && stageView === 'film' && (
                 <figure className="plate site-preview work-modal-plate work-modal-film-plate">
                   <AmbientMotionPlate
+                    key={`${work.slug}-modal-film`}
                     av1Src={work.media.av1}
                     h264Src={work.media.h264}
                     poster={work.media.poster}
                     aspectRatio={work.media.aspectRatio}
                     alt={work.media.alt}
+                    eager
                   />
                   <figcaption>{work.media.filmCaption || work.media.caption}</figcaption>
                 </figure>
@@ -239,11 +241,13 @@ export default function WorkModal({ slug, onSelect, onClose, isDark = false }) {
               {work.hasHuntlineDemo && hasDualStage && stageView === 'film' && (
                 <figure className="plate site-preview work-modal-plate work-modal-film-plate">
                   <AmbientMotionPlate
+                    key={`${work.slug}-modal-film`}
                     av1Src={work.media.av1}
                     h264Src={work.media.h264}
                     poster={work.media.poster}
                     aspectRatio={work.media.aspectRatio}
                     alt={work.media.alt}
+                    eager
                   />
                   <figcaption>{work.media.caption}</figcaption>
                 </figure>
@@ -313,6 +317,7 @@ export default function WorkModal({ slug, onSelect, onClose, isDark = false }) {
                         aspectRatio={activeMedia.aspectRatio}
                         url={work.artifactType === 'reading' ? work.folioLabel : (!isFilm ? activeMedia.url : null)}
                         alt={activeMedia.alt}
+                        eager
                       />
                     </a>
                     <figcaption>{activeMedia.caption}</figcaption>
