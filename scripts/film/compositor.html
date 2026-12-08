@@ -127,8 +127,8 @@
                 1.0 - (sp.y + halfSize.y) / uScreenSize.y
               );
 
-              // Sample linear color from SRGB8_ALPHA8 texture with slight sharpening bias (-0.35)
-              vec3 uiCol = texture(uUiTex, clamp(uiUv, 0.0, 1.0), -0.35).rgb;
+              // Sample linear color from SRGB8_ALPHA8 texture with crisp sharpening bias (-0.55)
+              vec3 uiCol = texture(uUiTex, clamp(uiUv, 0.0, 1.0), -0.55).rgb;
 
               // Crush tiny stray lift so deep charcoal/obsidian stays pitch black
               uiCol = max(uiCol - vec3(0.00035), vec3(0.0));
@@ -194,7 +194,9 @@
       uniform sampler2D uSceneTex;
       uniform vec2 uRes;
       uniform float uFocusDist;
+      uniform float uFocusBand;
       uniform float uDofGain;
+      uniform float uMaxBlurFrac;
       uniform float uBokehScale;
 
       const int TAPS = 192;
@@ -202,9 +204,8 @@
 
       float computeCocPx(float depth) {
         float rel = abs(depth - uFocusDist) / max(uFocusDist, 1.0);
-        // ±1.2% sharp focus band
-        float band = max(0.0, rel - 0.012);
-        float maxBlurPx = uRes.x * 0.045;
+        float band = max(0.0, rel - uFocusBand);
+        float maxBlurPx = uRes.x * uMaxBlurFrac;
         float coc = band * uRes.x * uDofGain * uBokehScale;
         return clamp(coc, 0.0, maxBlurPx);
       }
@@ -214,9 +215,9 @@
         float centerDepth = center.a;
         float centerCoc = computeCocPx(centerDepth);
 
-        float maxBlurPx = uRes.x * 0.045;
+        float maxBlurPx = uRes.x * uMaxBlurFrac;
         // If center is tack-sharp, only gather when bokehScale > 1.05 or foreground blur can reach it
-        float gatherRadius = clamp(max(centerCoc, uRes.x * 0.015 * uBokehScale), 1.5, maxBlurPx);
+        float gatherRadius = clamp(max(centerCoc, uRes.x * min(0.015, uMaxBlurFrac * 0.45) * uBokehScale), 1.5, maxBlurPx);
 
         // Smooth energy-balanced weight so transition across ±1.2% focus boundary has zero pinch on 1px lines
         float centerOut = smoothstep(0.35, 1.8, centerCoc);
@@ -580,7 +581,9 @@
       gl.uniform1i(gl.getUniformLocation(progDof, 'uSceneTex'), 0)
       gl.uniform2f(gl.getUniformLocation(progDof, 'uRes'), outW, outH)
       gl.uniform1f(gl.getUniformLocation(progDof, 'uFocusDist'), cam.focusDist)
+      gl.uniform1f(gl.getUniformLocation(progDof, 'uFocusBand'), shot.focusBand ?? 0.012)
       gl.uniform1f(gl.getUniformLocation(progDof, 'uDofGain'), shot.dofGain ?? 0.34)
+      gl.uniform1f(gl.getUniformLocation(progDof, 'uMaxBlurFrac'), shot.maxBlurFrac ?? 0.045)
       gl.uniform1f(gl.getUniformLocation(progDof, 'uBokehScale'), shot.bokehScale ?? 1.0)
       gl.drawArrays(gl.TRIANGLES, 0, 3)
 

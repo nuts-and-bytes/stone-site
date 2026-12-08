@@ -60,33 +60,35 @@ const SCENES = {
     outPrefix: 'health-film',
     previewTimes: [2.35, 4.3, 7.55, 10.65],
     posterTime: 4.3,
-    dofGain: 0.21,
-    // Original Rex dark-glass macro grade: pitch obsidian desk, luminous crisp white type, subtle warm top-left spot
+    focusBand: 0.048,
+    dofGain: 0.105,
+    maxBlurFrac: 0.020,
+    // Crisp high-definition obsidian glass studio grade: ultra-sharp CJK type, minimal haze, subtle edge depth
     grade: {
       deskBase: [0.0010, 0.0010, 0.0012],
-      warmTint: [0.014, 0.0080, 0.0038],
-      rimColor: [0.20, 0.16, 0.125],
-      uiGain: 1.12,
-      exposure: 1.72,
-      bloomThresh: 0.22,
-      bloomGain: 0.82,
-      vignette: 0.56,
-      grain: 0.038,
+      warmTint: [0.0095, 0.0055, 0.0026],
+      rimColor: [0.22, 0.18, 0.145],
+      uiGain: 1.18,
+      exposure: 1.62,
+      bloomThresh: 0.46,
+      bloomGain: 0.24,
+      vignette: 0.36,
+      grain: 0.014,
     },
     beats: [
       // Beat 1: Rumor claim "「跑步伤膝盖」" & tactile press on "[2] 假的，反常识"
-      { t: 0.0, targetX: -125, targetY: 115, focusX: -120, focusY: 125, distance: 675, elev: 54.0, azim: -16.4, roll: -3.0 },
-      { t: 2.35, targetX: -95, targetY: 28, focusX: -35, focusY: 26, distance: 650, elev: 53.6, azim: -16.2, roll: -3.0 },
-      // Beat 2: Verdict stamp "✓ 判为冤案 · 反常识" & reversal headline dead-center sharp
-      { t: 3.3, targetX: -155, targetY: -62, focusX: -175, focusY: -48, distance: 648, elev: 53.6, azim: -16.0, roll: -3.0 },
-      { t: 5.1, targetX: -145, targetY: -68, focusX: -165, focusY: -54, distance: 652, elev: 53.8, azim: -16.2, roll: -3.0 },
-      // Beat 3: Meta-analysis bars — focus straight across "休闲跑者", orange bar & "3.5%"
-      { t: 6.0, targetX: 365, targetY: 205, focusX: 415, focusY: 236, distance: 662, elev: 54.2, azim: -16.4, roll: -3.0 },
-      { t: 8.2, targetX: 375, targetY: 192, focusX: 420, focusY: 222, distance: 658, elev: 54.4, azim: -16.2, roll: -3.0 },
-      // Beat 4: Original knee cartilage anatomy plate + streaming clinical takeaway ("循序渐进地跑，膝盖更可能越跑越结实。")
-      { t: 9.0, targetX: 355, targetY: -182, focusX: 315, focusY: -186, distance: 654, elev: 54.6, azim: -16.0, roll: -3.0 },
-      { t: 11.15, targetX: 365, targetY: -188, focusX: 325, focusY: -192, distance: 664, elev: 54.8, azim: -16.2, roll: -3.0 },
-      { t: 12.0, targetX: -125, targetY: 115, focusX: -120, focusY: 125, distance: 675, elev: 54.0, azim: -16.4, roll: -3.0 },
+      { t: 0.0, targetX: -125, targetY: 112, focusX: -120, focusY: 115, distance: 700, elev: 64.0, azim: -12.5, roll: -2.0 },
+      { t: 2.35, targetX: -108, targetY: 36, focusX: -95, focusY: 36, distance: 680, elev: 63.6, azim: -12.2, roll: -2.0 },
+      // Beat 2: Cheering mascot + Verdict stamp "✓ 判为冤案 · 反常识" & reversal headline — entire card razor-sharp
+      { t: 3.3, targetX: -150, targetY: -88, focusX: -155, focusY: -84, distance: 682, elev: 63.8, azim: -12.0, roll: -2.0 },
+      { t: 5.1, targetX: -146, targetY: -94, focusX: -150, focusY: -90, distance: 686, elev: 64.0, azim: -12.2, roll: -2.0 },
+      // Beat 3: Meta-analysis bars — entire 3-row chart + percentages ("3.5%", "10.2%", "13.3%") razor-sharp
+      { t: 6.0, targetX: 375, targetY: 178, focusX: 392, focusY: 198, distance: 695, elev: 64.2, azim: -12.4, roll: -2.0 },
+      { t: 8.2, targetX: 382, targetY: 168, focusX: 396, focusY: 188, distance: 690, elev: 64.4, azim: -12.2, roll: -2.0 },
+      // Beat 4: Original knee cartilage anatomy plate + streaming takeaway + JOSPT 2017 DOI — whole module crisp
+      { t: 9.0, targetX: 372, targetY: -176, focusX: 370, focusY: -178, distance: 688, elev: 64.5, azim: -12.0, roll: -2.0 },
+      { t: 11.15, targetX: 378, targetY: -182, focusX: 376, focusY: -184, distance: 696, elev: 64.6, azim: -12.2, roll: -2.0 },
+      { t: 12.0, targetX: -125, targetY: 112, focusX: -120, focusY: 115, distance: 700, elev: 64.0, azim: -12.5, roll: -2.0 },
     ],
   },
 }
@@ -129,7 +131,9 @@ function shotAt(scene, tRaw) {
     elev: lerp(b0.elev, b1.elev, u) + driftElev,
     azim: lerp(b0.azim, b1.azim, u) + driftAzim,
     roll: lerp(b0.roll, b1.roll, u),
+    focusBand: scene.focusBand ?? 0.012,
     dofGain: scene.dofGain ?? 0.27,
+    maxBlurFrac: scene.maxBlurFrac ?? 0.045,
     grade: scene.grade || null,
     exposureScale: lerp(1.0, 0.15, seamDip),
     bokehScale: lerp(1.0, 6.0, seamDip),
@@ -444,21 +448,21 @@ async function main() {
     const h264Out = path.join(mediaDir, `${scene.outPrefix}.h264.mp4`)
     const posterOut = path.join(mediaDir, `${scene.outPrefix}-poster.webp`)
 
-    console.log('[film] Encoding AV1 10-bit master (libsvtav1, crf=40, film-grain)...')
+    console.log('[film] Encoding crisp AV1 10-bit master (libsvtav1, crf=24, zero-denoise)...')
     await runCommand(FFMPEG_BIN, [
       '-y',
       '-framerate', String(FPS),
       '-i', inputPattern,
       '-c:v', 'libsvtav1',
       '-pix_fmt', 'yuv420p10le',
-      '-crf', '40',
+      '-crf', '24',
       '-preset', '6',
-      '-svtav1-params', 'film-grain=8:tune=0',
+      '-svtav1-params', 'film-grain=0:tune=0:enable-overlays=1',
       '-movflags', '+faststart',
       av1Out,
     ])
 
-    console.log('[film] Encoding H.264 1920×1200 fallback...')
+    console.log('[film] Encoding crisp H.264 1920×1200 fallback (crf=18)...')
     await runCommand(FFMPEG_BIN, [
       '-y',
       '-framerate', String(FPS),
@@ -466,7 +470,7 @@ async function main() {
       '-vf', 'scale=1920:1200:flags=lanczos',
       '-c:v', 'libx264',
       '-pix_fmt', 'yuv420p',
-      '-crf', '26',
+      '-crf', '18',
       '-preset', 'slow',
       '-movflags', '+faststart',
       h264Out,
@@ -480,7 +484,7 @@ async function main() {
       '-i', posterSrc,
       '-vf', 'scale=1920:1200:flags=lanczos',
       '-c:v', 'libwebp',
-      '-quality', '88',
+      '-quality', '94',
       posterOut,
     ])
 
