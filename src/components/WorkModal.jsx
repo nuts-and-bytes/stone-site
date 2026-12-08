@@ -3,7 +3,6 @@ import { WORKS, getWorkIndexBySlug } from '../data/works'
 import AmbientMotionPlate from './AmbientMotionPlate'
 import HuntlineResumeDemo from './HuntlineResumeDemo'
 import HuntlineProgress from './HuntlineProgress'
-import RexHarnessLab from './RexHarnessLab'
 import LoadingScene from './LoadingScene'
 import { playPaperFlip, playSoftTap } from '../lib/sound'
 
@@ -20,19 +19,15 @@ export default function WorkModal({ slug, onSelect, onClose, isDark = false }) {
   const nextWork = index >= 0 ? WORKS[(index + 1) % WORKS.length] : null
 
   const hasDualStage = Boolean(
-    work && (work.hasRexHarnessDemo || (work.media?.av1 && (work.hasHuntlineDemo || work.realMedia)))
+    work && work.media?.av1 && (work.hasHuntlineDemo || work.realMedia)
   )
 
   useEffect(() => {
     setQuestLoaded(false)
     setQuestFrameReady(false)
-    if (work?.hasRexHarnessDemo) {
-      setStageView('real')
-    } else {
-      // 首页展示原实机卡时（例如白天的懂点健康）→ 弹窗默认呈现暗夜微距短片；首页已在播短片时 → 弹窗默认看实机/互动演示
-      const cardShowsFilm = Boolean(work?.media?.av1) && (!work?.nightFilmOnly || isDark)
-      setStageView(cardShowsFilm ? 'real' : 'film')
-    }
+    // 首页展示原实机卡时（例如白天的懂点健康）→ 弹窗默认呈现暗夜微距短片；首页已在播短片时 → 弹窗默认看实机/互动演示
+    const cardShowsFilm = Boolean(work?.media?.av1) && (!work?.nightFilmOnly || isDark)
+    setStageView(cardShowsFilm ? 'real' : 'film')
     if (bodyRef.current) {
       bodyRef.current.scrollTop = 0
     }
@@ -150,11 +145,6 @@ export default function WorkModal({ slug, onSelect, onClose, isDark = false }) {
                     {work.liveLabel}
                   </a>
                 )}
-                {work.explorerUrl && (
-                  <a className="work-modal-secondary" href={work.explorerUrl} target="_blank" rel="noopener noreferrer">
-                    交互拓扑浏览器 ↗
-                  </a>
-                )}
                 {work.ctaHref && work.ctaInternal && (
                   <a
                     className="work-modal-primary"
@@ -173,86 +163,51 @@ export default function WorkModal({ slug, onSelect, onClose, isDark = false }) {
             </div>
 
             <div
-              className={`work-modal-stage${hasDualStage && !work.hasRexHarnessDemo && stageView === 'film' ? ' is-film-stage' : ''}`}
+              className={`work-modal-stage${hasDualStage && stageView === 'film' ? ' is-film-stage' : ''}`}
               style={{
-                '--tone-l': hasDualStage && !work.hasRexHarnessDemo && stageView === 'film' ? '#151413' : work.toneLight,
-                '--tone-d': hasDualStage && !work.hasRexHarnessDemo && stageView === 'film' ? '#0B0A09' : work.toneDark,
+                '--tone-l': hasDualStage && stageView === 'film' ? '#151413' : work.toneLight,
+                '--tone-d': hasDualStage && stageView === 'film' ? '#0B0A09' : work.toneDark,
               }}
             >
               {hasDualStage && (
                 <div className="modal-stage-switch" role="group" aria-label="切换展示视角">
-                  {work.hasRexHarnessDemo ? (
-                    <>
-                      <button
-                        type="button"
-                        className={`modal-stage-btn${stageView === 'real' ? ' is-active' : ''}`}
-                        aria-pressed={stageView === 'real'}
-                        onClick={() => {
-                          playSoftTap()
-                          setStageView('real')
-                        }}
-                      >
-                        交互架构沙盘
-                      </button>
-                      <button
-                        type="button"
-                        className={`modal-stage-btn${stageView === 'film' ? ' is-active' : ''}`}
-                        aria-pressed={stageView === 'film'}
-                        onClick={() => {
-                          playSoftTap()
-                          setStageView('film')
-                        }}
-                      >
-                        产品宣贯架构全图
-                      </button>
-                    </>
-                  ) : (
-                    <>
-                      <button
-                        type="button"
-                        className={`modal-stage-btn${stageView === 'film' ? ' is-active' : ''}`}
-                        aria-pressed={stageView === 'film'}
-                        onClick={() => {
-                          playSoftTap()
-                          setStageView('film')
-                        }}
-                      >
-                        微距短片
-                      </button>
-                      <button
-                        type="button"
-                        className={`modal-stage-btn${stageView === 'real' ? ' is-active' : ''}`}
-                        aria-pressed={stageView === 'real'}
-                        onClick={() => {
-                          playSoftTap()
-                          setStageView('real')
-                        }}
-                      >
-                        {work.hasHuntlineDemo ? '互动演示' : '实机原界面'}
-                      </button>
-                    </>
-                  )}
+                  <button
+                    type="button"
+                    className={`modal-stage-btn${stageView === 'film' ? ' is-active' : ''}`}
+                    aria-pressed={stageView === 'film'}
+                    onClick={() => {
+                      playSoftTap()
+                      setStageView('film')
+                    }}
+                  >
+                    微距短片
+                  </button>
+                  <button
+                    type="button"
+                    className={`modal-stage-btn${stageView === 'real' ? ' is-active' : ''}`}
+                    aria-pressed={stageView === 'real'}
+                    onClick={() => {
+                      playSoftTap()
+                      setStageView('real')
+                    }}
+                  >
+                    {work.hasHuntlineDemo ? '互动演示' : '实机原界面'}
+                  </button>
                 </div>
               )}
 
-              {work.hasRexHarnessDemo && stageView === 'real' && (
-                <div className="work-modal-huntline">
-                  <RexHarnessLab />
-                </div>
-              )}
-
-              {work.hasRexHarnessDemo && stageView === 'film' && (
+              {work.hasRexBlueprint && (
                 <figure className="plate site-preview work-modal-plate rex-pitch-plate">
                   <a
                     href={isDark ? work.posterDark : work.posterLight}
                     target="_blank"
                     rel="noopener noreferrer"
-                    aria-label="在新窗口打开 3200px 高清产品宣贯架构全图"
+                    aria-label="在新窗口打开 3200px 高清工作流架构全图"
                   >
                     <img
                       className="rex-pitch-img"
                       src={isDark ? work.posterDark : work.posterLight}
-                      alt="RexHarness 产品宣贯与三速自进化技术架构全图"
+                      alt={work.media?.alt || work.title}
                       width="1600"
                       height="1032"
                     />
@@ -330,7 +285,7 @@ export default function WorkModal({ slug, onSelect, onClose, isDark = false }) {
                 </figure>
               )}
 
-              {!work.hasHuntlineDemo && !work.hasRexHarnessDemo && !work.hasQuestPlayable && work.media && (() => {
+              {!work.hasHuntlineDemo && !work.hasRexBlueprint && !work.hasQuestPlayable && work.media && (() => {
                 const activeMedia = hasDualStage && stageView === 'real' ? work.realMedia : work.media
                 const isFilm = hasDualStage && stageView === 'film'
                 return (

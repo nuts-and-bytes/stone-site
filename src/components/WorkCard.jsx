@@ -1,5 +1,4 @@
 import AmbientMotionPlate from './AmbientMotionPlate'
-import { RexHarnessCardPreview } from './RexHarnessLab'
 
 function ArtifactIcon({ type }) {
   if (type === 'app') {
@@ -91,8 +90,25 @@ function WorkArtifactFrame({ work, isDark = false }) {
     return <HuntlineAppPreview />
   }
 
-  if (work.hasRexHarnessDemo) {
-    return <RexHarnessCardPreview />
+  if (work.hasRexBlueprint) {
+    return (
+      <div className="artifact-frame artifact-rex-blueprint">
+        <div className="rex-blueprint-bar" aria-hidden="true">
+          <span className="rex-blueprint-tag">工作流架构图</span>
+          <span className="rex-blueprint-hint">点开看高清大图 ↗</span>
+        </div>
+        <div className="rex-blueprint-well">
+          <img
+            className="rex-blueprint-img"
+            src={isDark ? work.posterDark : work.posterLight}
+            alt={work.media?.alt || work.title}
+            width="1600"
+            height="1032"
+            loading="lazy"
+          />
+        </div>
+      </div>
+    )
   }
 
   if (work.artifactType === 'game') {
@@ -190,7 +206,7 @@ export default function WorkCard({ work, onOpen, isDark = false }) {
 
   return (
     <article
-      className={`work-card work-card-${work.artifactType}${work.featured ? ' work-card-featured' : ''}${isDarkFilmWell ? ' work-card-film-well' : ''} rv`}
+      className={`work-card work-card-${work.artifactType}${work.featured ? ' work-card-featured' : ''}${work.hasRexBlueprint ? ' work-card-blueprint' : ''}${isDarkFilmWell ? ' work-card-film-well' : ''} rv`}
       style={{
         '--tone-l': isDarkFilmWell ? '#151413' : work.toneLight,
         '--tone-d': isDarkFilmWell ? '#0B0A09' : work.toneDark,

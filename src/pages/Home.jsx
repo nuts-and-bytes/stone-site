@@ -27,7 +27,7 @@ const heroPills = [
   { id: 'quest', slug: 'product-quest', label: 'Product Quest', hasPhoto: true },
   { id: 'research', slug: 'research', label: 'Research Edition', hasPhoto: true },
   { id: 'huntline', slug: 'huntline', label: '猎光工作台', hasPhoto: false },
-  { id: 'rex-harness', slug: 'rex-harness', label: 'RexHarness 架构', hasPhoto: false },
+  { id: 'rex-harness', slug: 'rex-harness', label: 'RexHarness 中控室', hasPhoto: false },
 ]
 
 const TOOL_CATEGORIES = ['全部', '日常记录', '语言学习', '运动健康']
