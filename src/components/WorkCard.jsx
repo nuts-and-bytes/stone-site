@@ -90,6 +90,22 @@ function WorkArtifactFrame({ work, isDark = false }) {
     return <HuntlineAppPreview />
   }
 
+  if (work.hasRexBlueprint && showFilm) {
+    return (
+      <div className="artifact-frame artifact-film artifact-film-dark">
+        <AmbientMotionPlate
+          key={`${work.slug}-film`}
+          av1Src={work.media.av1}
+          h264Src={work.media.h264}
+          poster={work.media.poster}
+          aspectRatio={work.media.aspectRatio}
+          alt={work.media.alt}
+          className="work-card-motion"
+        />
+      </div>
+    )
+  }
+
   if (work.hasRexBlueprint) {
     return (
       <div className="artifact-frame artifact-rex-blueprint">

@@ -106,6 +106,42 @@ const SCENES = {
       { t: 12.0, targetX: -125, targetY: 112, focusX: -120, focusY: 115, distance: 700, elev: 64.0, azim: -12.5, roll: -2.0 },
     ],
   },
+  'rex-harness': {
+    html: path.join(__dirname, 'scenes/rex-harness.html'),
+    outPrefix: 'rex-harness-film',
+    previewTimes: [2.25, 4.6, 7.45, 10.75],
+    posterTime: 4.6,
+    focusBand: 0.048,
+    dofGain: 0.105,
+    maxBlurFrac: 0.020,
+    // Rex native terminal obsidian glass grade: crisp zero-haze monospace & amber-terracotta accent
+    grade: {
+      deskBase: [0.0010, 0.0010, 0.0012],
+      warmTint: [0.0095, 0.0055, 0.0026],
+      rimColor: [0.22, 0.18, 0.145],
+      uiGain: 1.18,
+      exposure: 1.62,
+      bloomThresh: 0.46,
+      bloomGain: 0.24,
+      vignette: 0.36,
+      grain: 0.014,
+    },
+    beats: [
+      // Beat 1: Left pane — #00 Chief Bot running sa dispatch & fanning out 3 ~50MB worktrees
+      { t: 0.0, targetX: -390, targetY: 85, focusX: -385, focusY: 88, distance: 680, elev: 64.0, azim: -12.4, roll: -2.0 },
+      { t: 2.35, targetX: -385, targetY: 40, focusX: -380, focusY: 44, distance: 672, elev: 63.8, azim: -12.2, roll: -2.0 },
+      // Beat 2: Top-right pane — Pure Go Hard Gate intercepts #02 unclosed HTML in 9.4ms (0 Token)
+      { t: 3.3, targetX: 235, targetY: 165, focusX: 240, focusY: 192, distance: 845, elev: 64.2, azim: -11.8, roll: -2.0 },
+      { t: 5.4, targetX: 242, targetY: 158, focusX: 246, focusY: 186, distance: 840, elev: 64.4, azim: -12.0, roll: -2.0 },
+      // Beat 3: Top-right pane — #02 self-repairs -> 3/3 Hard Gate PASS in 11.1ms
+      { t: 6.3, targetX: 238, targetY: 168, focusX: 242, focusY: 194, distance: 838, elev: 64.4, azim: -12.0, roll: -2.0 },
+      { t: 8.2, targetX: 244, targetY: 160, focusX: 248, focusY: 186, distance: 842, elev: 64.6, azim: -11.8, roll: -2.0 },
+      // Beat 4: Bottom-right pane — 3-Speed RSI Flywheel <1s hot-push & #00 Chief Bot ack
+      { t: 9.0, targetX: 235, targetY: -182, focusX: 242, focusY: -168, distance: 842, elev: 64.6, azim: -11.8, roll: -2.0 },
+      { t: 11.2, targetX: 242, targetY: -186, focusX: 248, focusY: -172, distance: 848, elev: 64.8, azim: -12.0, roll: -2.0 },
+      { t: 12.0, targetX: -390, targetY: 85, focusX: -385, focusY: 88, distance: 680, elev: 64.0, azim: -12.4, roll: -2.0 },
+    ],
+  },
 }
 
 function shotAt(scene, tRaw) {

@@ -19,7 +19,7 @@ export default function WorkModal({ slug, onSelect, onClose, isDark = false }) {
   const nextWork = index >= 0 ? WORKS[(index + 1) % WORKS.length] : null
 
   const hasDualStage = Boolean(
-    work && work.media?.av1 && (work.hasHuntlineDemo || work.realMedia)
+    work && work.media?.av1 && (work.hasHuntlineDemo || work.hasRexBlueprint || work.realMedia)
   )
 
   useEffect(() => {
@@ -191,12 +191,25 @@ export default function WorkModal({ slug, onSelect, onClose, isDark = false }) {
                       setStageView('real')
                     }}
                   >
-                    {work.hasHuntlineDemo ? '互动演示' : '实机原界面'}
+                    {work.hasHuntlineDemo ? '互动演示' : work.hasRexBlueprint ? '工作流架构全图' : '实机原界面'}
                   </button>
                 </div>
               )}
 
-              {work.hasRexBlueprint && (
+              {work.hasRexBlueprint && hasDualStage && stageView === 'film' && (
+                <figure className="plate site-preview work-modal-plate work-modal-film-plate">
+                  <AmbientMotionPlate
+                    av1Src={work.media.av1}
+                    h264Src={work.media.h264}
+                    poster={work.media.poster}
+                    aspectRatio={work.media.aspectRatio}
+                    alt={work.media.alt}
+                  />
+                  <figcaption>{work.media.filmCaption || work.media.caption}</figcaption>
+                </figure>
+              )}
+
+              {work.hasRexBlueprint && (!hasDualStage || stageView === 'real') && (
                 <figure className="plate site-preview work-modal-plate rex-pitch-plate">
                   <a
                     href={isDark ? work.posterDark : work.posterLight}

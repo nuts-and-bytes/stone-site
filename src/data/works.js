@@ -74,8 +74,13 @@ export const WORKS = [
     liveLabel: '读幕后折腾记录 ↗',
     repoUrl: 'https://github.com/nuts-and-bytes/rex-harness',
     media: {
+      av1: `${BASE}media/rex-harness-film.av1.mp4`,
+      h264: `${BASE}media/rex-harness-film.h264.mp4`,
+      poster: `${BASE}media/rex-harness-film-poster.webp`,
+      aspectRatio: '16 / 10',
       url: 'blog.heystone.site',
-      alt: 'RexHarness 多 AI 协同中控室工作流与运行效果全图',
+      alt: 'RexHarness Rex 终端微距宣传片：#00 总控三路并发扇出、纯 Go 9.4ms 零 Token 硬门禁拦截自修与三速 RSI 热推领悟',
+      filmCaption: 'Rex 终端微距特写：#00 总控扇出 3 路 ~50MB worktree → 纯 Go 9.4ms 硬门禁拦截伪完工并自修放行 → 三速 RSI <1s 热推规则。',
       caption: '工作流与运行效果全图（跟随页面右上角书房台灯自动切换暖纸白天版与暗夜版，点击图片可展开 3200px 高清大图细看）。',
     },
     stats: [
