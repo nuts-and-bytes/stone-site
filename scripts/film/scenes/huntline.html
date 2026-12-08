@@ -2,35 +2,43 @@
 <html lang="zh-CN">
 <head>
   <meta charset="UTF-8" />
-  <title>Huntline · 猎光智能招聘工作台 HTML Twin (1280×800)</title>
+  <title>猎光 HUNTLINE · 真实脱敏人才录入工作台 HTML Twin (1280×800 Dark UI)</title>
   <style>
     * { margin: 0; padding: 0; box-sizing: border-box; }
     html, body {
       width: 1280px;
       height: 800px;
       overflow: hidden;
-      background: #070809;
-      color: #f2f2f0;
+      background: #07080a;
+      color: #f4f4f6;
       font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "PingFang SC", "Hiragino Sans GB", sans-serif;
       -webkit-font-smoothing: antialiased;
+      font-feature-settings: "tnum" 1;
       user-select: none;
     }
 
     :root {
-      --bg: #040506;
-      --panel: #07080a;
-      --panel-elev: #0c0d10;
+      --bg: #07080a;
+      --sidebar: #0a0c0f;
+      --surface: #0e1015;
+      --card: #12151b;
+      --well: #0b0d12;
+      --input: #141820;
       --line: rgba(255, 255, 255, 0.085);
       --line-strong: rgba(255, 255, 255, 0.16);
-      --ink: #f4f4f2;
-      --ink-2: #a3a7af;
-      --ink-3: #636871;
+      --line-soft: rgba(255, 255, 255, 0.05);
+      --ink: #f6f5f2;
+      --ink-2: #a8aeb8;
+      --ink-3: #6c727e;
+      --ink-4: #464c56;
       --mono: "SF Mono", ui-monospace, Menlo, monospace;
-      /* Single accent color: stone terracotta */
-      --accent: #e8895f;
-      --accent-bright: #f5a078;
-      --accent-soft: rgba(232, 137, 95, 0.18);
-      --accent-border: rgba(232, 137, 95, 0.52);
+      --serif: "Songti SC", "STSong", Georgia, serif;
+      /* Strict single accent color: Huntline signature warm terracotta */
+      --accent: #d96b45;
+      --accent-hi: #f08963;
+      --accent-soft: rgba(217, 107, 69, 0.15);
+      --accent-border: rgba(217, 107, 69, 0.58);
+      --accent-glow: rgba(217, 107, 69, 0.30);
     }
 
     .app {
@@ -38,507 +46,1061 @@
       width: 1280px;
       height: 800px;
       display: grid;
-      grid-template-rows: 58px 1fr;
+      grid-template-columns: 224px 1fr;
       background: var(--bg);
     }
 
-    /* Top app bar with natural language search */
+    /* ── Left Sidebar (1:1 real Huntline navigation structure, privacy-sanitized) ── */
+    .sidebar {
+      background: var(--sidebar);
+      border-right: 1px solid var(--line);
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      padding: 14px 12px 12px;
+    }
+    .sb-top {
+      display: flex;
+      flex-direction: column;
+      gap: 11px;
+    }
+    .brand-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 2px 4px 4px;
+    }
+    .brand-left {
+      display: flex;
+      align-items: center;
+      gap: 9px;
+    }
+    .brand-logo {
+      width: 28px;
+      height: 28px;
+      object-fit: contain;
+      display: block;
+    }
+    .brand-copy {
+      display: flex;
+      flex-direction: column;
+      gap: 1px;
+    }
+    .brand-name {
+      font-family: var(--serif);
+      font-size: 13.5px;
+      font-weight: 700;
+      letter-spacing: 0.12em;
+      color: var(--ink);
+      line-height: 1.1;
+    }
+    .brand-sub {
+      font-size: 9.5px;
+      letter-spacing: 0.08em;
+      color: var(--ink-3);
+    }
+    .sb-collapse {
+      width: 22px;
+      height: 22px;
+      border-radius: 5px;
+      border: 1px solid var(--line);
+      background: rgba(255, 255, 255, 0.03);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      color: var(--ink-3);
+      font-size: 11px;
+    }
+    .new-chat-btn {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 9px 12px;
+      border-radius: 9px;
+      background: rgba(255, 255, 255, 0.06);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      color: var(--ink);
+      font-size: 12.5px;
+      font-weight: 600;
+    }
+    .nav-list {
+      display: flex;
+      flex-direction: column;
+      gap: 1.5px;
+    }
+    .nav-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 6.5px 10px;
+      border-radius: 7px;
+      font-size: 12px;
+      color: var(--ink-2);
+    }
+    .nav-item-left {
+      display: flex;
+      align-items: center;
+      gap: 9px;
+    }
+    .nav-item svg {
+      width: 14px;
+      height: 14px;
+      stroke: currentColor;
+      fill: none;
+      stroke-width: 1.6;
+      opacity: 0.72;
+      flex-shrink: 0;
+    }
+    .nav-item.is-active {
+      background: rgba(255, 255, 255, 0.075);
+      color: var(--ink);
+      font-weight: 600;
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06);
+    }
+    .nav-item.is-active svg {
+      opacity: 1;
+    }
+    .nav-badge {
+      font-family: var(--mono);
+      font-size: 10px;
+      padding: 1px 6px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.1);
+      color: var(--ink);
+      font-weight: 600;
+    }
+    .nav-dot {
+      width: 5px;
+      height: 5px;
+      border-radius: 50%;
+      background: var(--ink-3);
+    }
+
+    .sb-foot {
+      padding-top: 10px;
+      border-top: 1px solid var(--line);
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .user-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 4px 6px;
+    }
+    .user-left {
+      display: flex;
+      align-items: center;
+      gap: 9px;
+    }
+    .user-avatar {
+      width: 26px;
+      height: 26px;
+      border-radius: 7px;
+      background: rgba(255, 255, 255, 0.10);
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 11.5px;
+      font-weight: 700;
+      color: var(--ink);
+    }
+    .user-name {
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--ink);
+    }
+    .user-role {
+      font-size: 10px;
+      color: var(--ink-3);
+    }
+    .sb-caption {
+      padding: 0 6px;
+      font-family: var(--mono);
+      font-size: 9.5px;
+      color: var(--ink-4);
+      letter-spacing: 0.03em;
+    }
+
+    /* ── Main Content Column ── */
+    .main {
+      display: grid;
+      grid-template-rows: 48px 1fr;
+      background: var(--surface);
+      overflow: hidden;
+    }
     .topbar {
       display: flex;
       align-items: center;
-      gap: 20px;
-      padding: 0 24px;
-      background: #0a0b0d;
+      justify-content: space-between;
+      padding: 0 26px;
+      background: #0b0d11;
       border-bottom: 1px solid var(--line);
     }
-    .brand {
+    .tb-left {
       display: flex;
       align-items: center;
-      gap: 10px;
+      gap: 8px;
+      font-size: 12.5px;
       font-weight: 600;
-      font-size: 15px;
-      letter-spacing: 0.02em;
       color: var(--ink);
-      width: 186px;
-      flex: none;
     }
-    .brand-dot {
-      width: 9px;
-      height: 9px;
+    .tb-dot {
+      width: 7px;
+      height: 7px;
       border-radius: 50%;
-      background: #d4d7dc;
+      background: #8b95a5;
     }
-    .brand-sub {
-      font-family: var(--mono);
-      font-size: 11px;
-      font-weight: 400;
-      color: var(--ink-3);
-      margin-left: 2px;
+    .tb-dot.is-accent {
+      background: var(--accent-hi);
+      box-shadow: 0 0 8px var(--accent);
     }
-
-    .search-bar {
-      flex: 1;
-      height: 36px;
+    .tb-right {
       display: flex;
       align-items: center;
-      gap: 10px;
-      padding: 0 14px;
-      border-radius: 9px;
-      background: var(--panel-elev);
-      border: 1px solid var(--line);
-      font-size: 13.5px;
-      color: var(--ink);
-    }
-    .search-bar.is-accent {
-      border-color: var(--accent-border);
-      box-shadow: 0 0 0 2px rgba(232, 137, 95, 0.12);
-    }
-    .search-icon {
-      color: var(--ink-3);
-      font-family: var(--mono);
-      font-size: 13px;
-    }
-    .search-text {
-      flex: 1;
-      white-space: nowrap;
-      overflow: hidden;
-    }
-    .caret {
-      display: inline-block;
-      width: 2px;
-      height: 15px;
-      vertical-align: -2px;
-      margin-left: 2px;
-      background: var(--accent);
-    }
-    .pool-count {
-      font-family: var(--mono);
+      gap: 12px;
       font-size: 11.5px;
       color: var(--ink-3);
-      white-space: nowrap;
     }
-    .pool-count strong {
+    .tb-count {
+      font-family: var(--mono);
+      color: var(--ink-2);
+    }
+    .tb-count b {
       color: var(--ink);
-      font-weight: 600;
+      font-weight: 700;
+    }
+    .tb-count b.is-lit {
+      color: var(--accent-hi);
+    }
+    .tb-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 4px 10px;
+      border-radius: 7px;
+      background: rgba(255, 255, 255, 0.04);
+      border: 1px solid var(--line);
+      color: var(--ink-2);
+      font-size: 11px;
     }
 
-    /* Main 3-column desktop workbench */
-    .workspace {
-      display: grid;
-      grid-template-columns: 230px 488px 1fr;
-      min-height: 0;
-    }
-
-    /* Column 1: Candidate rail */
-    .rail {
-      background: #090a0c;
-      border-right: 1px solid var(--line);
-      padding: 18px 14px;
+    .body {
+      padding: 20px 28px 22px;
       display: flex;
       flex-direction: column;
+      gap: 14px;
+    }
+    .page-head {
+      display: flex;
+      align-items: flex-end;
+      justify-content: space-between;
+      gap: 16px;
+    }
+    .page-title {
+      font-size: 25px;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+      color: var(--ink);
+      line-height: 1.15;
+    }
+    .page-sub {
+      margin-top: 5px;
+      font-size: 12.5px;
+      color: var(--ink-3);
+    }
+    .sub-tabs {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .sub-tab {
+      padding: 6px 15px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--ink-2);
+      background: rgba(255, 255, 255, 0.04);
+      border: 1px solid var(--line);
+    }
+    .sub-tab.is-active {
+      background: #f4f3ef;
+      color: #101216;
+      border-color: #f4f3ef;
+    }
+
+    /* ── Main 2-column Real Huntline Intake Card ── */
+    .intake-card {
+      flex: 1;
+      background: var(--card);
+      border: 1px solid var(--line);
+      border-radius: 14px;
+      padding: 20px 24px;
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.045);
+      display: grid;
+      grid-template-columns: 1.04fr 0.96fr;
+      gap: 28px;
+    }
+    .col {
+      display: flex;
+      flex-direction: column;
+      gap: 13px;
+    }
+    .col-right {
+      padding-left: 24px;
+      border-left: 1px solid var(--line-soft);
+    }
+
+    .sec-label {
+      display: flex;
+      align-items: baseline;
+      gap: 8px;
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--ink);
+    }
+    .sec-hint {
+      font-size: 11px;
+      font-weight: 500;
+      color: var(--ink-3);
+    }
+    .sec-hint.is-req {
+      color: var(--ink-2);
+    }
+
+    /* Segmented mode switch: 上传简历 | 从人才库选择 */
+    .seg-bar {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      padding: 3px;
+      border-radius: 9px;
+      background: var(--well);
+      border: 1px solid var(--line);
+      gap: 3px;
+    }
+    .seg-item {
+      padding: 7px 10px;
+      border-radius: 6px;
+      text-align: center;
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--ink-3);
+    }
+    .seg-item.is-active {
+      background: #1b2029;
+      color: var(--ink);
+      border: 1px solid rgba(255, 255, 255, 0.11);
+    }
+
+    /* Dashed upload dropzone -> live parsed resume card */
+    .dropzone {
+      position: relative;
+      border-radius: 11px;
+      border: 1.5px dashed rgba(255, 255, 255, 0.18);
+      background: var(--well);
+      padding: 18px 16px;
+      min-height: 112px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+    }
+    .dropzone.is-hover {
+      border-color: rgba(255, 255, 255, 0.34);
+      background: #10131a;
+    }
+    .dropzone.is-parsed {
+      border-style: solid;
+      border-color: rgba(255, 255, 255, 0.16);
+      align-items: stretch;
+      justify-content: center;
+      padding: 14px 16px;
+      background: #0f1218;
+    }
+    .dropzone.is-focus-accent {
+      border-color: var(--accent-border);
+      box-shadow:
+        inset 0 1px 0 rgba(255, 190, 160, 0.14),
+        0 0 24px rgba(217, 107, 69, 0.14);
+    }
+    .pick-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      padding: 8px 16px;
+      border-radius: 8px;
+      background: #f4f3ef;
+      color: #101216;
+      font-size: 12.5px;
+      font-weight: 700;
+    }
+    .pick-btn.is-pressed {
+      transform: translateY(1.5px);
+    }
+    .drop-hint {
+      font-size: 11px;
+      color: var(--ink-3);
+    }
+
+    .drop-empty {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 8px;
+    }
+    .file-card {
+      display: none;
+      flex-direction: column;
+      gap: 9px;
+    }
+    .dropzone.is-parsed .drop-empty { display: none; }
+    .dropzone.is-parsed .file-card { display: flex; }
+    .file-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
       gap: 10px;
     }
-    .rail-head {
+    .file-name-wrap {
+      display: flex;
+      align-items: center;
+      gap: 9px;
+    }
+    .file-badge {
+      padding: 3px 6px;
+      border-radius: 5px;
+      background: rgba(255, 255, 255, 0.08);
+      border: 1px solid var(--line-strong);
+      font-family: var(--mono);
+      font-size: 9.5px;
+      font-weight: 700;
+      color: var(--ink);
+    }
+    .dropzone.is-focus-accent .file-badge {
+      background: var(--accent-soft);
+      border-color: var(--accent-border);
+      color: var(--accent-hi);
+    }
+    .file-name {
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--ink);
+    }
+    .file-size {
+      font-family: var(--mono);
+      font-size: 10.5px;
+      color: var(--ink-3);
+    }
+    .parse-track {
+      height: 5px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.07);
+      overflow: hidden;
+    }
+    .parse-fill {
+      height: 100%;
+      width: 0%;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.55);
+    }
+    .dropzone.is-focus-accent .parse-fill {
+      background: linear-gradient(90deg, #b84f2b 0%, var(--accent) 60%, var(--accent-hi) 100%);
+      box-shadow: 0 0 12px var(--accent-glow);
+    }
+    .file-meta {
       display: flex;
       justify-content: space-between;
-      align-items: center;
-      padding: 0 6px 8px;
       font-family: var(--mono);
-      font-size: 11px;
-      letter-spacing: 0.08em;
-      color: var(--ink-3);
-      border-bottom: 1px solid var(--line);
+      font-size: 10.5px;
+      color: var(--ink-2);
     }
-    .cand-item {
-      padding: 12px 12px;
-      border-radius: 10px;
-      border: 1px solid transparent;
-      background: transparent;
+    .file-meta strong {
+      color: var(--ink);
+    }
+    .dropzone.is-focus-accent .file-meta strong {
+      color: var(--accent-hi);
+    }
+
+    .sub-upload-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+    .ghost-btn {
+      padding: 6px 12px;
+      border-radius: 8px;
+      background: rgba(255, 255, 255, 0.035);
+      border: 1px solid var(--line);
+      font-size: 11.5px;
+      font-weight: 600;
+      color: var(--ink-2);
+      white-space: nowrap;
+    }
+    .ghost-hint {
+      font-size: 10.5px;
+      color: var(--ink-4);
+    }
+
+    /* Real Talent Tags grid matching 4-4-1 layout from screenshot 2 */
+    .tag-grid {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      max-width: 392px;
+    }
+    .tag-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 6px 12px;
+      border-radius: 999px;
+      background: var(--well);
+      border: 1px solid var(--line-strong);
+      font-size: 12px;
+      font-weight: 500;
+      color: var(--ink-2);
+    }
+    .tag-chip.is-selected {
+      background: rgba(255, 255, 255, 0.10);
+      border-color: rgba(255, 255, 255, 0.34);
+      color: var(--ink);
+      font-weight: 700;
+    }
+    .tag-chip.is-accent {
+      background: linear-gradient(180deg, rgba(217, 107, 69, 0.28) 0%, rgba(217, 107, 69, 0.16) 100%);
+      border-color: var(--accent);
+      color: #ffffff;
+      font-weight: 700;
+      box-shadow: 0 0 18px rgba(217, 107, 69, 0.28);
+    }
+    .tag-chip.is-pressed {
+      transform: translateY(1px);
+    }
+
+    /* Form fields */
+    .field-group {
       display: flex;
       flex-direction: column;
       gap: 5px;
     }
-    .cand-item.is-hover {
-      background: rgba(255, 255, 255, 0.04);
-      border-color: var(--line);
-    }
-    .cand-item.is-pressed {
-      transform: translateY(1px);
-      background: rgba(255, 255, 255, 0.06);
-    }
-    .cand-item.is-selected {
-      background: var(--panel-elev);
-      border-color: var(--line-strong);
-    }
-    .cand-item.is-accent {
-      border-color: var(--accent-border);
-      background: rgba(232, 137, 95, 0.07);
-    }
-    .cand-row {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      gap: 6px;
-    }
-    .cand-name {
-      font-size: 14px;
+    .field-label {
+      font-size: 11.5px;
       font-weight: 600;
-      color: var(--ink);
-    }
-    .cand-score {
-      font-family: var(--mono);
-      font-size: 11px;
-      color: var(--ink-2);
-      padding: 2px 6px;
-      border-radius: 5px;
-      background: rgba(255, 255, 255, 0.06);
-    }
-    .cand-item.is-accent .cand-score {
-      color: var(--accent-bright);
-      background: var(--accent-soft);
-    }
-    .cand-role {
-      font-size: 12px;
       color: var(--ink-2);
     }
-    .cand-meta {
-      font-family: var(--mono);
-      font-size: 11px;
-      color: var(--ink-3);
+    .field-label span {
+      font-weight: 400;
+      color: var(--ink-4);
+      margin-left: 4px;
     }
-
-    /* Column 2: Original Resume Pane with live evidence highlights */
-    .resume-pane {
-      background: var(--panel);
-      border-right: 1px solid var(--line);
-      padding: 24px 28px;
-      display: flex;
-      flex-direction: column;
-      gap: 18px;
-    }
-    .pane-head {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      gap: 12px;
-      padding-bottom: 14px;
-      border-bottom: 1px solid var(--line);
-    }
-    .pane-label {
-      font-family: var(--mono);
-      font-size: 11.5px;
-      letter-spacing: 0.08em;
-      color: var(--ink-3);
-    }
-    .status-pill {
-      font-family: var(--mono);
-      font-size: 11.5px;
-      padding: 3px 9px;
-      border-radius: 999px;
-      border: 1px solid var(--line);
-      color: var(--ink-2);
-      background: rgba(255, 255, 255, 0.03);
-    }
-    .status-pill.is-accent {
-      color: var(--accent-bright);
-      border-color: var(--accent-border);
-      background: var(--accent-soft);
-    }
-
-    .cand-header h2 {
-      font-size: 22px;
-      font-weight: 600;
-      letter-spacing: -0.01em;
-      color: var(--ink);
-      margin-bottom: 5px;
-    }
-    .cand-header p {
-      font-size: 13px;
-      color: var(--ink-2);
-    }
-
-    .resume-doc {
-      display: flex;
-      flex-direction: column;
-      gap: 16px;
-      font-size: 15.5px;
-      line-height: 1.92;
-      color: #b7bcc5;
-    }
-    .resume-sec-title {
-      font-family: var(--mono);
-      font-size: 11px;
-      letter-spacing: 0.1em;
-      color: var(--ink-3);
-      margin-bottom: 4px;
-    }
-    .hl {
-      padding: 2px 5px;
-      border-radius: 4px;
-      color: #b7bcc5;
-      background: transparent;
-      box-shadow: none;
-    }
-    .hl.is-lit {
-      color: #ffffff;
-      background: rgba(232, 137, 95, 0.22);
-      box-shadow: inset 0 -2px 0 var(--accent);
-      font-weight: 500;
-    }
-
-    /* Column 3: AI Workbench Output & Report Generation */
-    .ai-pane {
-      background: #0a0b0d;
-      padding: 24px 28px;
-      display: flex;
-      flex-direction: column;
-      gap: 18px;
-    }
-    .ai-card {
-      padding: 20px 22px;
-      border-radius: 12px;
-      border: 1px solid var(--line);
-      background: var(--panel-elev);
-      display: flex;
-      flex-direction: column;
-      gap: 14px;
-    }
-    .ai-card.is-accent {
-      border-color: var(--accent-border);
-    }
-    .ai-card-head {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      font-family: var(--mono);
-      font-size: 11.5px;
-      color: var(--ink-3);
-    }
-    .ai-card-head strong {
-      color: var(--ink-2);
-      font-weight: 500;
-    }
-    .ai-card.is-accent .ai-card-head strong {
-      color: var(--accent-bright);
-    }
-    .ai-chips {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 8px;
-    }
-    .ai-chip {
-      padding: 5px 10px;
-      border-radius: 6px;
-      background: rgba(255, 255, 255, 0.05);
+    .field-box {
+      padding: 9px 12px;
+      border-radius: 8px;
+      background: var(--input);
       border: 1px solid var(--line);
       font-size: 12.5px;
-      color: var(--ink);
-    }
-    .ai-summary {
-      font-size: 15.5px;
-      line-height: 1.85;
-      color: #f1f2f4;
-      min-height: 116px;
-    }
-    .ai-trace {
-      padding-top: 12px;
-      border-top: 1px dashed var(--line);
-      font-family: var(--mono);
-      font-size: 12px;
-      color: var(--ink-3);
+      color: var(--ink-4);
+      min-height: 36px;
       display: flex;
-      justify-content: space-between;
+      align-items: center;
+    }
+    .field-box.is-filled {
+      color: var(--ink);
+      border-color: rgba(255, 255, 255, 0.16);
+      font-weight: 500;
+    }
+    .field-box.is-focus-accent {
+      border-color: var(--accent-border);
+      background: #171414;
+      box-shadow: 0 0 16px rgba(217, 107, 69, 0.12);
+    }
+    .field-2col {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 11px;
     }
 
-    .action-bar {
-      padding: 16px 20px;
-      border-radius: 12px;
-      border: 1px solid var(--line);
-      background: var(--panel-elev);
+    /* Right column: 同时生成推荐报告 toggle & JD box */
+    .toggle-header {
       display: flex;
       align-items: center;
       justify-content: space-between;
-      gap: 14px;
-    }
-    .log-card {
-      padding: 14px 18px;
+      padding: 10px 12px;
       border-radius: 10px;
+      background: var(--well);
       border: 1px solid var(--line);
-      background: #08090b;
-      display: flex;
-      flex-direction: column;
-      gap: 7px;
-      font-family: var(--mono);
-      font-size: 11.5px;
-      color: var(--ink-3);
     }
-    .log-row {
+    .toggle-header.is-accent {
+      border-color: var(--accent-border);
+      background: rgba(217, 107, 69, 0.08);
+    }
+    .toggle-left {
       display: flex;
-      justify-content: space-between;
+      align-items: center;
       gap: 10px;
     }
-    .log-row strong {
-      color: var(--ink-2);
-      font-weight: 500;
+    .switch-pill {
+      position: relative;
+      width: 34px;
+      height: 19px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.16);
+      border: 1px solid rgba(255, 255, 255, 0.15);
     }
-    .action-note {
-      font-size: 12.5px;
-      color: var(--ink-2);
+    .switch-pill::after {
+      content: "";
+      position: absolute;
+      top: 2px;
+      left: 2px;
+      width: 13px;
+      height: 13px;
+      border-radius: 50%;
+      background: #e2e5ea;
     }
-    .action-btn {
-      padding: 11px 22px;
-      border-radius: 9px;
-      border: 1px solid var(--line-strong);
-      background: #17191d;
-      color: var(--ink);
-      font-size: 14px;
-      font-weight: 600;
-      letter-spacing: 0.01em;
+    .switch-pill.is-on {
+      background: rgba(255, 255, 255, 0.34);
     }
-    .action-btn.is-accent {
+    .switch-pill.is-on::after {
+      left: 17px;
+      background: #ffffff;
+    }
+    .toggle-header.is-accent .switch-pill.is-on {
       background: var(--accent);
-      border-color: var(--accent-bright);
-      color: #110b08;
-      box-shadow: 0 0 24px -4px rgba(232, 137, 95, 0.55);
+      border-color: var(--accent-hi);
+      box-shadow: 0 0 14px var(--accent-glow);
     }
-    .action-btn.is-pressed {
-      transform: translateY(1px);
+    .toggle-title {
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--ink);
     }
-    .action-btn.is-done {
-      background: rgba(232, 137, 95, 0.16);
-      border-color: var(--accent-border);
-      color: var(--accent-bright);
-      box-shadow: none;
+    .toggle-sub {
+      font-size: 11px;
+      color: var(--ink-3);
     }
 
-    /* Simulated crisp macOS pointer */
+    .jd-box {
+      padding: 11px 12px;
+      border-radius: 9px;
+      background: var(--input);
+      border: 1px solid var(--line);
+      font-size: 12.5px;
+      line-height: 1.62;
+      color: var(--ink-4);
+      min-height: 92px;
+    }
+    .jd-box.is-filled {
+      color: var(--ink);
+      border-color: rgba(255, 255, 255, 0.16);
+    }
+    .jd-box.is-focus-accent {
+      border-color: var(--accent-border);
+      box-shadow: 0 0 18px rgba(217, 107, 69, 0.12);
+    }
+    .caret {
+      display: inline-block;
+      width: 2px;
+      height: 14px;
+      vertical-align: -2px;
+      margin-left: 2px;
+      background: var(--accent-hi);
+      box-shadow: 0 0 8px var(--accent);
+    }
+
+    .match-preview {
+      padding: 10px 12px;
+      border-radius: 9px;
+      background: var(--well);
+      border: 1px solid var(--line);
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      opacity: 0.35;
+    }
+    .match-preview.is-ready {
+      opacity: 1;
+      border-color: rgba(255, 255, 255, 0.14);
+      background: #0f1218;
+    }
+    .match-preview.is-accent {
+      border-color: var(--accent-border);
+      box-shadow: 0 0 20px rgba(217, 107, 69, 0.10);
+    }
+    .match-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-family: var(--mono);
+      font-size: 10px;
+      color: var(--ink-3);
+    }
+    .match-top strong {
+      color: var(--accent-hi);
+      font-weight: 700;
+    }
+    .match-line {
+      font-size: 12px;
+      line-height: 1.5;
+      color: var(--ink-2);
+    }
+    .match-line b {
+      color: var(--ink);
+      font-weight: 600;
+    }
+
+    /* Bottom Submit & Live Report Ready Strip */
+    .submit-row {
+      margin-top: auto;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding-top: 10px;
+      border-top: 1px solid var(--line-soft);
+    }
+    .submit-meta {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+      font-family: var(--mono);
+      font-size: 10.5px;
+      color: var(--ink-3);
+    }
+    .submit-meta strong {
+      font-family: inherit;
+      color: var(--ink-2);
+      font-weight: 600;
+    }
+    .submit-meta.is-done strong {
+      color: var(--ink);
+    }
+    .submit-btn {
+      padding: 10px 18px;
+      border-radius: 9px;
+      background: rgba(255, 255, 255, 0.08);
+      border: 1px solid var(--line-strong);
+      color: var(--ink);
+      font-size: 13px;
+      font-weight: 700;
+      white-space: nowrap;
+    }
+    .submit-btn.is-accent {
+      background: linear-gradient(180deg, #e17650 0%, var(--accent) 100%);
+      border-color: var(--accent-hi);
+      color: #ffffff;
+      box-shadow:
+        inset 0 1px 0 rgba(255, 224, 210, 0.35),
+        0 0 24px rgba(217, 107, 69, 0.38);
+    }
+    .submit-btn.is-pressed {
+      transform: translateY(1.5px);
+    }
+
+    /* Simulated crisp macOS dark cursor */
     .fake-cursor {
       position: absolute;
       left: 0;
       top: 0;
-      width: 22px;
-      height: 22px;
+      width: 21px;
+      height: 21px;
       pointer-events: none;
       z-index: 99;
       opacity: 0;
-      filter: drop-shadow(0 3px 6px rgba(0, 0, 0, 0.65));
+      filter: drop-shadow(0 3px 6px rgba(0, 0, 0, 0.72));
     }
   </style>
 </head>
 <body>
-  <div class="app" id="app">
-    <header class="topbar">
-      <div class="brand">
-        <span class="brand-dot"></span>
-        <span>猎光</span>
-        <span class="brand-sub">HUNTLINE</span>
+  <div class="app">
+    <!-- Left real Huntline sidebar (sanitized) -->
+    <aside class="sidebar">
+      <div class="sb-top">
+        <div class="brand-row">
+          <div class="brand-left">
+            <img class="brand-logo" src="../assets/huntline/logo-h-dark.png" alt="HUNTLINE" />
+            <div class="brand-copy">
+              <span class="brand-name">HUNTLINE</span>
+              <span class="brand-sub">高端人才搜寻</span>
+            </div>
+          </div>
+          <span class="sb-collapse">«</span>
+        </div>
+
+        <div class="new-chat-btn">
+          <svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.6">
+            <path d="M11.5 2.5l2 2L6 12H4v-2l7.5-7.5z" />
+          </svg>
+          <span>新对话</span>
+        </div>
+
+        <nav class="nav-list">
+          <div class="nav-item is-active">
+            <span class="nav-item-left">
+              <svg viewBox="0 0 16 16"><circle cx="6.5" cy="5" r="2.5"/><path d="M2 13c.5-2.3 2.2-3.5 4.5-3.5s4 1.2 4.5 3.5M12.5 5v4M10.5 7h4"/></svg>
+              <span>人才录入</span>
+            </span>
+          </div>
+          <div class="nav-item">
+            <span class="nav-item-left">
+              <svg viewBox="0 0 16 16"><path d="M8 2.5a4 4 0 0 0-4 4v2.8L2.8 11h10.4L12 9.3V6.5a4 4 0 0 0-4-4Z"/><path d="M6.5 13a1.5 1.5 0 0 0 3 0"/></svg>
+              <span>新消息</span>
+            </span>
+            <span class="nav-badge">12</span>
+          </div>
+          <div class="nav-item">
+            <span class="nav-item-left">
+              <svg viewBox="0 0 16 16"><rect x="2.5" y="3" width="4" height="10" rx="1"/><rect x="9.5" y="3" width="4" height="6.5" rx="1"/></svg>
+              <span>流程看板</span>
+            </span>
+          </div>
+          <div class="nav-item">
+            <span class="nav-item-left">
+              <svg viewBox="0 0 16 16"><rect x="3" y="2.5" width="10" height="11" rx="1.5"/><path d="M6 6h4M6 9h4"/></svg>
+              <span>客户库</span>
+            </span>
+          </div>
+          <div class="nav-item">
+            <span class="nav-item-left">
+              <svg viewBox="0 0 16 16"><path d="M3.5 2.5h9v11h-9z"/><path d="M6 5.5h4M6 8.5h4"/></svg>
+              <span>知识库</span>
+            </span>
+          </div>
+          <div class="nav-item">
+            <span class="nav-item-left">
+              <svg viewBox="0 0 16 16"><rect x="2.5" y="4.5" width="11" height="8.5" rx="1.5"/><path d="M5.5 4.5V3.3c0-.5.4-.8.8-.8h3.4c.4 0 .8.3.8.8v1.2"/></svg>
+              <span>商业项目</span>
+            </span>
+          </div>
+          <div class="nav-item">
+            <span class="nav-item-left">
+              <svg viewBox="0 0 16 16"><circle cx="8" cy="8" r="5.5"/><path d="M6.2 9.8l1.2-3.4 3.4-1.2-1.2 3.4-3.4 1.2z"/></svg>
+              <span>人才地图</span>
+            </span>
+          </div>
+          <div class="nav-item">
+            <span class="nav-item-left">
+              <svg viewBox="0 0 16 16"><path d="M3 12.5V8M8 12.5V4M13 12.5V6.5"/></svg>
+              <span>商业情报 · 薪酬</span>
+            </span>
+          </div>
+          <div class="nav-item">
+            <span class="nav-item-left">
+              <svg viewBox="0 0 16 16"><circle cx="7" cy="7" r="4"/><path d="M10.2 10.2L13.5 13.5"/></svg>
+              <span>背景调查</span>
+            </span>
+          </div>
+          <div class="nav-item">
+            <span class="nav-item-left">
+              <svg viewBox="0 0 16 16"><ellipse cx="8" cy="4.2" rx="4.8" ry="1.8"/><path d="M3.2 4.2v7.6c0 1 2.1 1.8 4.8 1.8s4.8-.8 4.8-1.8V4.2"/><path d="M3.2 8c0 1 2.1 1.8 4.8 1.8s4.8-.8 4.8-1.8"/></svg>
+              <span>人才库</span>
+            </span>
+          </div>
+          <div class="nav-item">
+            <span class="nav-item-left">
+              <svg viewBox="0 0 16 16"><path d="M8 2.5L2.5 12.5h11L8 2.5z"/><path d="M8 6.5v3M8 11v.4"/></svg>
+              <span>待审核</span>
+            </span>
+            <span class="nav-dot"></span>
+          </div>
+          <div class="nav-item">
+            <span class="nav-item-left">
+              <svg viewBox="0 0 16 16"><rect x="2.5" y="3" width="11" height="10" rx="1.5"/><path d="M2.5 6.5h11"/></svg>
+              <span>我的周报</span>
+            </span>
+          </div>
+          <div class="nav-item">
+            <span class="nav-item-left">
+              <svg viewBox="0 0 16 16"><circle cx="6.5" cy="5.5" r="2.2"/><path d="M2.5 13c.5-2 2-3.2 4-3.2s3.5 1.2 4 3.2M12.5 6v3.5M10.8 7.8h3.5"/></svg>
+              <span>内推管理</span>
+            </span>
+          </div>
+          <div class="nav-item">
+            <span class="nav-item-left">
+              <svg viewBox="0 0 16 16"><path d="M8 2.2l5 2v3.6c0 3-2 5.2-5 6-3-.8-5-3-5-6V4.2l5-2z"/></svg>
+              <span>管理后台</span>
+            </span>
+          </div>
+        </nav>
       </div>
-      <div class="search-bar" id="searchBar">
-        <span class="search-icon">⌘K</span>
-        <span class="search-text" id="searchText"></span>
-        <span class="pool-count" id="poolCount">人才库 <strong>4,128</strong> 份</span>
+
+      <div class="sb-foot">
+        <div class="user-row">
+          <div class="user-left">
+            <span class="user-avatar">石</span>
+            <div>
+              <div class="user-name">演示顾问</div>
+              <div class="user-role">私有化工作台</div>
+            </div>
+          </div>
+          <span style="color:var(--ink-4);font-size:12px">›</span>
+        </div>
+        <div class="sb-caption">猎光 · 数据本地私有化运行</div>
       </div>
-    </header>
+    </aside>
 
-    <main class="workspace">
-      <aside class="rail">
-        <div class="rail-head">
-          <span>MATCHED</span>
-          <span id="matchBadge">4,128</span>
+    <!-- Main real Huntline 人才录入 workspace -->
+    <main class="main">
+      <header class="topbar">
+        <div class="tb-left">
+          <span class="tb-dot" id="tbDot"></span>
+          <span>人才录入 · 演示环境</span>
         </div>
-        <div class="cand-item" id="cand0">
-          <div class="cand-row">
-            <span class="cand-name">林屿</span>
-            <span class="cand-score" id="cand0Score">96%</span>
-          </div>
-          <span class="cand-role">高级产品经理 · 消费硬件</span>
-          <span class="cand-meta">5 年 · 北京 · 可看机会</span>
+        <div class="tb-right">
+          <span class="tb-count">已接入 <b id="resumeCount">3,820</b> 份简历 · 私有化部署</span>
+          <span class="tb-btn">截图</span>
         </div>
-        <div class="cand-item" id="cand1">
-          <div class="cand-row">
-            <span class="cand-name">陈砚</span>
-            <span class="cand-score">89%</span>
-          </div>
-          <span class="cand-role">硬件生态产品 · 智能家居</span>
-          <span class="cand-meta">6 年 · 上海 · 观望</span>
-        </div>
-        <div class="cand-item" id="cand2">
-          <div class="cand-row">
-            <span class="cand-name">周霁</span>
-            <span class="cand-score">84%</span>
-          </div>
-          <span class="cand-role">App 增长负责人 · IoT</span>
-          <span class="cand-meta">4 年 · 深圳 · 面试中</span>
-        </div>
-      </aside>
+      </header>
 
-      <section class="resume-pane">
-        <div class="pane-head">
-          <span class="pane-label">SOURCE RESUME · 原始简历节选</span>
-          <span class="status-pill" id="evidencePill">待解析</span>
-        </div>
-        <div class="cand-header">
-          <h2>林屿 · 产品经理</h2>
-          <p>青松智能（2023–2025） · 轻舟科技（2020–2023） · 北京</p>
-        </div>
-        <div class="resume-doc">
+      <div class="body">
+        <div class="page-head">
           <div>
-            <div class="resume-sec-title">PROFILE &amp; EXPERIENCE</div>
-            <p>
-              林屿，产品经理，<span class="hl" id="hl1">5 年消费硬件与软件协同经验</span>，现居北京，可看新机会。2023–2025 在青松智能负责家用咖啡机配套 App <span class="hl" id="hl2">从 0 到 1 上线，带 4 人小组跑通设备配网与售后工单</span>，<span class="hl" id="hl3">上线半年把客服重复咨询压降三成</span>。
-            </p>
+            <h1 class="page-title">人才录入</h1>
+            <p class="page-sub">上传简历进入人才库并打上标签，可以同时生成推荐评估报告。</p>
           </div>
-          <div>
-            <div class="resume-sec-title">EARLIER WORK</div>
-            <p>
-              此前在轻舟科技参与会员积分改版与门店导购小工具，习惯直接去一线听用户反馈再改细节，能快速把业务痛点拆解为可交付迭代方案。
-            </p>
-          </div>
-        </div>
-      </section>
-
-      <section class="ai-pane">
-        <div class="pane-head">
-          <span class="pane-label">WORKBENCH · 推荐摘要与报告</span>
-          <span class="status-pill" id="aiPill">等待证据锁定</span>
-        </div>
-
-        <div class="ai-card" id="aiCard">
-          <div class="ai-card-head">
-            <strong id="aiCardTitle">结构化评估 · 证据回溯</strong>
-            <span id="aiTraceNum">0 / 3 原句</span>
-          </div>
-          <div class="ai-chips" id="aiChips"></div>
-          <p class="ai-summary" id="aiSummary"></p>
-          <div class="ai-trace">
-            <span id="aiTraceFoot">每条结论均可反查左侧原句</span>
-            <span id="aiLatency">GraphRAG</span>
+          <div class="sub-tabs">
+            <span class="sub-tab is-active">录入</span>
+            <span class="sub-tab">流程看板</span>
+            <span class="sub-tab">报告历史</span>
           </div>
         </div>
 
-        <div class="action-bar">
-          <span class="action-note" id="actionNote">勾选证据后可一键整理推荐报告</span>
-          <button type="button" class="action-btn" id="actionBtn">生成推荐报告</button>
-        </div>
+        <section class="intake-card">
+          <!-- Left column: Resume upload + Real tag chips + metadata -->
+          <div class="col">
+            <div class="sec-label">简历</div>
+            <div class="seg-bar">
+              <div class="seg-item is-active">上传简历</div>
+              <div class="seg-item">从人才库选择</div>
+            </div>
 
-        <div class="log-card">
-          <div class="log-row"><strong>EVIDENCE #01</strong><span>5 年消费硬件与软件协同经验</span></div>
-          <div class="log-row"><strong>EVIDENCE #02</strong><span>从 0 到 1 上线 · 带 4 人小组</span></div>
-          <div class="log-row"><strong>EVIDENCE #03</strong><span>上线半年把客服重复咨询压降三成</span></div>
-        </div>
-      </section>
+            <div class="dropzone" id="dropzone">
+              <div class="drop-empty">
+                <span class="pick-btn" id="pickBtn">选择简历文件</span>
+                <span class="drop-hint">或把简历拖到这里（PDF / Word / 网页 / 图片）</span>
+              </div>
+              <div class="file-card">
+                <div class="file-top">
+                  <div class="file-name-wrap">
+                    <span class="file-badge">PDF</span>
+                    <span class="file-name">林屿_硬件产品总监_演示简历.pdf</span>
+                  </div>
+                  <span class="file-size">2.4 MB</span>
+                </div>
+                <div class="parse-track"><div class="parse-fill" id="parseFill"></div></div>
+                <div class="file-meta">
+                  <span id="parseLabel">正在解析履历结构…</span>
+                  <strong id="parsePct">0%</strong>
+                </div>
+              </div>
+            </div>
+
+            <div class="sub-upload-row">
+              <span class="ghost-btn">上传招聘平台简历截图</span>
+              <span class="ghost-hint">支持多张原图 · 自动按页排序</span>
+            </div>
+
+            <div class="sec-label" style="margin-top:4px;">
+              <span>人才标签</span>
+              <span class="sec-hint is-req">至少选一个，可多选</span>
+            </div>
+
+            <div class="tag-grid">
+              <span class="tag-chip" id="tagNiuren">+ 牛人</span>
+              <span class="tag-chip">+ CXO</span>
+              <span class="tag-chip">+ CFO</span>
+              <span class="tag-chip">+ 技术博士</span>
+              <span class="tag-chip">+ 市值管理</span>
+              <span class="tag-chip" id="tagAI">+ 算力AI</span>
+              <span class="tag-chip">+ FA</span>
+              <span class="tag-chip">+ 募资</span>
+              <span class="tag-chip">+ 其他</span>
+            </div>
+
+            <div class="field-group" style="margin-top:4px;">
+              <span class="field-label">出生年份<span>(选填)</span></span>
+              <div class="field-box" id="birthField">如 1990，未知留空</div>
+            </div>
+
+            <div class="field-group">
+              <span class="field-label">沟通备注<span>选填 · 不进报告，只进周报</span></span>
+              <div class="field-box" id="noteField">沟通过就写几句：期望薪资、意向、顾虑…</div>
+            </div>
+          </div>
+
+          <!-- Right column: Simultaneous report generation + Report header + JD + Submit -->
+          <div class="col col-right">
+            <div class="toggle-header" id="toggleHeader">
+              <div class="toggle-left">
+                <span class="switch-pill" id="switchPill"></span>
+                <span class="toggle-title">同时生成推荐报告</span>
+              </div>
+              <span class="toggle-sub">要推荐给客户时打开</span>
+            </div>
+
+            <div class="sec-label">
+              <span>报告抬头</span>
+              <span class="sec-hint">选填 · 印在推荐报告上</span>
+            </div>
+
+            <div class="field-group">
+              <span class="field-label">客户公司</span>
+              <div class="field-box" id="clientField">搜索已有客户或输入新公司</div>
+            </div>
+
+            <div class="field-group">
+              <span class="field-label">推荐职位</span>
+              <div class="field-box" id="roleField">选择已有职位或输入新职位，可暂留空</div>
+            </div>
+
+            <div class="field-2col">
+              <div class="field-group">
+                <span class="field-label">推荐顾问</span>
+                <div class="field-box is-filled">演示顾问</div>
+              </div>
+              <div class="field-group">
+                <span class="field-label">推荐日期</span>
+                <div class="field-box is-filled">2026-04-08</div>
+              </div>
+            </div>
+
+            <div class="field-group">
+              <span class="field-label">目标岗位 JD<span>(可选)</span></span>
+              <div class="jd-box" id="jdBox">粘贴目标岗位 JD，用于生成「岗位匹配」维度亮点；留空则总结候选人综合竞争力</div>
+            </div>
+
+            <div class="match-preview" id="matchPreview">
+              <div class="match-top">
+                <span>AI 证据匹配预检</span>
+                <strong id="matchScore">待生成</strong>
+              </div>
+              <p class="match-line" id="matchLine">已定位 <b>5 年软硬协同</b>、<b>带 4 人团队 0→1 量产交付</b>等 3 条可回溯原句。</p>
+            </div>
+
+            <div class="submit-row">
+              <div class="submit-meta" id="submitMeta">
+                <strong id="submitTitle">准备入库与评估</strong>
+                <span id="submitSub">每条结论均自动反查简历原句</span>
+              </div>
+              <div class="submit-btn" id="submitBtn">提交并生成报告</div>
+            </div>
+          </div>
+        </section>
+      </div>
     </main>
 
     <svg class="fake-cursor" id="cursor" viewBox="0 0 24 24" fill="none">
-      <path d="M4.5 2.5L19.5 13.2L12.6 14.3L9.4 20.6L4.5 2.5Z" fill="#ffffff" stroke="#08090b" stroke-width="1.5" stroke-linejoin="round" />
+      <path d="M4.5 2.5L19.5 13.2L12.6 14.3L9.4 20.6L4.5 2.5Z" fill="#0c0e12" stroke="#f6f5f2" stroke-width="1.5" stroke-linejoin="round" />
     </svg>
   </div>
 
   <script>
-    const QUERY = '消费硬件 · 从 0 到 1 · 带队落地'
-    const SUMMARY =
-      '林屿具备 5 年软硬协同产品经验，主导咖啡机配套 App 从 0 到 1 落地，带 4 人小队跑通配网与售后工单，上线半年将客服重复咨询压降三成，适合重交付的消费硬件团队。'
-    const CHIPS = ['角色：0→1 负责人', '团队：带 4 人小组', '结果：重复咨询 -30%']
+    const CLIENT_STR = '星辰智能科技（演示客户）'
+    const ROLE_STR = '消费硬件产品总监 · 0→1 负责人'
+    const JD_STR = '负责智能硬件产品线 0→1 定义与量产交付，具备软硬协同及带队落地经验。'
 
     function clamp01(v) { return Math.max(0, Math.min(1, v)) }
     function smoothstep(a, b, x) {
@@ -548,131 +1110,157 @@
     function lerp(a, b, t) { return a + (b - a) * t }
 
     const els = {
-      searchBar: document.getElementById('searchBar'),
-      searchText: document.getElementById('searchText'),
-      poolCount: document.getElementById('poolCount'),
-      matchBadge: document.getElementById('matchBadge'),
-      cand0: document.getElementById('cand0'),
-      cand1: document.getElementById('cand1'),
-      cand2: document.getElementById('cand2'),
-      evidencePill: document.getElementById('evidencePill'),
-      hl1: document.getElementById('hl1'),
-      hl2: document.getElementById('hl2'),
-      hl3: document.getElementById('hl3'),
-      aiPill: document.getElementById('aiPill'),
-      aiCard: document.getElementById('aiCard'),
-      aiChips: document.getElementById('aiChips'),
-      aiSummary: document.getElementById('aiSummary'),
-      aiTraceNum: document.getElementById('aiTraceNum'),
-      aiTraceFoot: document.getElementById('aiTraceFoot'),
-      actionNote: document.getElementById('actionNote'),
-      actionBtn: document.getElementById('actionBtn'),
+      tbDot: document.getElementById('tbDot'),
+      resumeCount: document.getElementById('resumeCount'),
+      dropzone: document.getElementById('dropzone'),
+      pickBtn: document.getElementById('pickBtn'),
+      parseFill: document.getElementById('parseFill'),
+      parseLabel: document.getElementById('parseLabel'),
+      parsePct: document.getElementById('parsePct'),
+      tagNiuren: document.getElementById('tagNiuren'),
+      tagAI: document.getElementById('tagAI'),
+      birthField: document.getElementById('birthField'),
+      noteField: document.getElementById('noteField'),
+      toggleHeader: document.getElementById('toggleHeader'),
+      switchPill: document.getElementById('switchPill'),
+      clientField: document.getElementById('clientField'),
+      roleField: document.getElementById('roleField'),
+      jdBox: document.getElementById('jdBox'),
+      matchPreview: document.getElementById('matchPreview'),
+      matchScore: document.getElementById('matchScore'),
+      submitMeta: document.getElementById('submitMeta'),
+      submitTitle: document.getElementById('submitTitle'),
+      submitSub: document.getElementById('submitSub'),
+      submitBtn: document.getElementById('submitBtn'),
       cursor: document.getElementById('cursor'),
     }
 
-    // Pure deterministic state function: same t always draws the exact same frame
     window.renderAt = function renderAt(tRaw) {
       const t = ((tRaw % 12) + 12) % 12
 
-      // Beat 1 (0.0 -> 2.8s): Natural language search typing & pool filtering 4,128 -> 3
-      const typeP = smoothstep(0.35, 2.15, t)
-      const typedChars = Math.round(typeP * QUERY.length)
-      const isSearching = t >= 0.25 && t < 2.65
-      els.searchBar.className = 'search-bar' + (isSearching ? ' is-accent' : '')
-      els.searchText.innerHTML =
-        (typedChars > 0 ? QUERY.slice(0, typedChars) : '<span style="color:#636871">输入岗位画像或自然语言检索…</span>') +
-        (isSearching ? '<span class="caret"></span>' : '')
+      // Strict single-accent baton pass across the 4 real Huntline workflow beats:
+      // Beat 1 (0.0 -> 3.2s): Upload & AI parse PDF resume inside dropzone
+      // Beat 2 (3.2 -> 5.9s): Click real talent tags "+ 牛人" & "+ 算力AI"
+      // Beat 3 (5.9 -> 8.8s): Switch on "同时生成推荐报告", fill client/role & stream JD
+      // Beat 4 (8.8 -> 12.0s): Click "提交并生成报告" -> "✓ 推荐报告已生成", counter 3,820 -> 3,821
+      const beat1Accent = t >= 0.7 && t < 3.2
+      const beat2Accent = t >= 3.2 && t < 5.9
+      const beat3Accent = t >= 5.9 && t < 8.8
+      const beat4Accent = t >= 8.8
 
-      const filterP = smoothstep(1.6, 2.55, t)
-      const shownCount = Math.round(lerp(4128, 3, filterP))
-      els.poolCount.innerHTML = filterP > 0.92 ? '命中 <strong>3</strong> 位高匹配' : `人才库 <strong>${shownCount.toLocaleString('en-US')}</strong> 份`
-      els.matchBadge.textContent = filterP > 0.92 ? '3 MATCHES' : `${shownCount}`
+      // Beat 1: Upload & parse resume
+      const uploaded = t >= 0.85
+      const parseP = smoothstep(0.95, 2.45, t)
+      els.dropzone.className =
+        'dropzone' +
+        (t >= 0.45 && !uploaded ? ' is-hover' : '') +
+        (uploaded ? ' is-parsed' : '') +
+        (beat1Accent && uploaded ? ' is-focus-accent' : '')
+      els.pickBtn.className = 'pick-btn' + (t >= 0.65 && t < 0.85 ? ' is-pressed' : '')
+      els.parseFill.style.width = `${(parseP * 100).toFixed(1)}%`
+      els.parsePct.textContent = `${Math.round(parseP * 100)}%`
+      els.parseLabel.textContent =
+        parseP < 0.99 ? '正在提取履历结构与核心亮点…' : '✓ 已解析 14 段履历 · 6 条可溯源证据'
 
-      // Candidate 0 interaction: hover (2.3-2.9), press (2.9-3.15), selected (3.15+)
-      const candHover = t >= 2.4 && t < 3.15
-      const candPressed = t >= 2.85 && t < 3.12
-      const candSelected = t >= 3.12
-      els.cand0.className =
-        'cand-item' +
-        (candSelected ? ' is-selected' : '') +
-        (candHover ? ' is-hover' : '') +
-        (candPressed ? ' is-pressed' : '') +
-        (t >= 2.65 && t < 3.6 ? ' is-accent' : '')
+      // Auto-filled sanitized fields after parse
+      if (parseP > 0.85) {
+        els.birthField.className = 'field-box is-filled'
+        els.birthField.textContent = '1989（已从简历自动识别）'
+        els.noteField.className = 'field-box is-filled'
+        els.noteField.textContent = '可看一线城市 0→1 硬件/具身智能产品负责人机会'
+      } else {
+        els.birthField.className = 'field-box'
+        els.birthField.textContent = '如 1990，未知留空'
+        els.noteField.className = 'field-box'
+        els.noteField.textContent = '沟通过就写几句：期望薪资、意向、顾虑…'
+      }
 
-      // Secondary candidates softly dim once focus locks on 林屿
-      const dimOthers = t >= 3.12 ? 0.45 : 0.85
-      els.cand1.style.opacity = String(dimOthers)
-      els.cand2.style.opacity = String(dimOthers)
+      // Beat 2: Talent tags "+ 牛人" (clicked at 3.55s) and "+ 算力AI" (clicked at 4.55s)
+      const niurenOn = t >= 3.6
+      const aiOn = t >= 4.55
+      const aiPressing = t >= 4.45 && t < 4.72
+      els.tagNiuren.textContent = niurenOn ? '✓ 牛人' : '+ 牛人'
+      els.tagNiuren.className =
+        'tag-chip' +
+        (niurenOn ? (beat2Accent ? ' is-accent' : ' is-selected') : '')
+      els.tagAI.textContent = aiOn ? '✓ 算力AI' : '+ 算力AI'
+      els.tagAI.className =
+        'tag-chip' +
+        (aiOn ? (beat2Accent ? ' is-accent' : ' is-selected') : '') +
+        (aiPressing ? ' is-pressed' : '')
 
-      // Beat 2 (3.15 -> 6.3s): Progressive terracotta evidence highlight in original resume
-      const lit1 = t >= 3.55
-      const lit2 = t >= 4.25
-      const lit3 = t >= 4.95
-      const litCount = (lit1 ? 1 : 0) + (lit2 ? 1 : 0) + (lit3 ? 1 : 0)
-      els.hl1.className = 'hl' + (lit1 ? ' is-lit' : '')
-      els.hl2.className = 'hl' + (lit2 ? ' is-lit' : '')
-      els.hl3.className = 'hl' + (lit3 ? ' is-lit' : '')
+      // Beat 3: Report toggle ON + Client / Role / JD streaming
+      const reportOn = t >= 5.75
+      els.toggleHeader.className = 'toggle-header' + (beat3Accent && reportOn ? ' is-accent' : '')
+      els.switchPill.className = 'switch-pill' + (reportOn ? ' is-on' : '')
 
-      const evidenceActive = t >= 3.45 && t < 6.5
-      els.evidencePill.className = 'status-pill' + (evidenceActive ? ' is-accent' : '')
-      els.evidencePill.textContent =
-        litCount === 0 ? '待解析' : litCount < 3 ? `定位证据 ${litCount}/3` : '已锁定 3 处原文证据'
+      const clientChars = Math.round(smoothstep(6.0, 6.9, t) * CLIENT_STR.length)
+      const roleChars = Math.round(smoothstep(6.6, 7.55, t) * ROLE_STR.length)
+      const jdChars = Math.round(smoothstep(7.2, 8.75, t) * JD_STR.length)
+      const jdTyping = t >= 7.2 && t < 8.8
 
-      // Beat 3 (5.6 -> 9.2s): Right AI workbench streams chips & recommendation summary
-      const aiActive = t >= 5.6 && t < 9.55
-      els.aiCard.className = 'ai-card' + (aiActive ? ' is-accent' : '')
-      els.aiPill.className = 'status-pill' + (aiActive ? ' is-accent' : '')
-      els.aiPill.textContent =
-        t < 5.6 ? '等待证据锁定' : t < 9.1 ? '正在提炼推荐摘要…' : t < 10.35 ? '摘要已就绪' : '报告已归档'
-      els.aiTraceNum.textContent = `${litCount} / 3 原句`
+      els.clientField.className = 'field-box' + (clientChars > 0 ? ' is-filled' : '')
+      els.clientField.textContent = clientChars > 0 ? CLIENT_STR.slice(0, clientChars) : '搜索已有客户或输入新公司'
 
-      const chipsShown = t < 5.75 ? 0 : t < 6.1 ? 1 : t < 6.45 ? 2 : 3
-      els.aiChips.innerHTML = CHIPS.slice(0, chipsShown)
-        .map((c) => `<span class="ai-chip">${c}</span>`)
-        .join('')
+      els.roleField.className =
+        'field-box' +
+        (roleChars > 0 ? ' is-filled' : '') +
+        (beat3Accent && roleChars > 0 && jdChars === 0 ? ' is-focus-accent' : '')
+      els.roleField.textContent = roleChars > 0 ? ROLE_STR.slice(0, roleChars) : '选择已有职位或输入新职位，可暂留空'
 
-      const sumP = smoothstep(6.0, 9.0, t)
-      const sumChars = Math.round(sumP * SUMMARY.length)
-      const typingSummary = t >= 6.0 && t < 9.05
-      els.aiSummary.innerHTML =
-        (sumChars > 0
-          ? SUMMARY.slice(0, sumChars)
-          : '<span style="color:#636871">选择候选人并锁定原句后，自动提炼结构化推荐摘要…</span>') +
-        (typingSummary ? '<span class="caret"></span>' : '')
+      els.jdBox.className =
+        'jd-box' +
+        (jdChars > 0 ? ' is-filled' : '') +
+        (beat3Accent && jdChars > 0 ? ' is-focus-accent' : '')
+      els.jdBox.innerHTML =
+        (jdChars > 0
+          ? JD_STR.slice(0, jdChars)
+          : '粘贴目标岗位 JD，用于生成「岗位匹配」维度亮点；留空则总结候选人综合竞争力') +
+        (jdTyping ? '<span class="caret"></span>' : '')
 
-      // Beat 4 (9.2 -> 12.0s): Cursor moves to CTA button, presses (10.15-10.38), report ready
-      const btnReady = t >= 9.15 && t < 10.38
-      const btnPressed = t >= 10.12 && t < 10.38
-      const btnDone = t >= 10.38
-      els.actionBtn.className =
-        'action-btn' +
-        (btnReady ? ' is-accent' : '') +
-        (btnPressed ? ' is-pressed' : '') +
-        (btnDone ? ' is-done' : '')
-      els.actionBtn.textContent = btnDone ? '✓ 推荐报告已生成' : '生成推荐报告'
-      els.actionNote.textContent = btnDone
-        ? '已附注 3 条原句索引 · 可直接微调发给客户'
-        : '确认证据后一键整理客户推荐报告'
+      // Beat 4: AI evidence preview + Submit button press -> Report generated!
+      const matchReady = t >= 8.6
+      els.matchPreview.className =
+        'match-preview' +
+        (matchReady ? ' is-ready' : '') +
+        (beat4Accent ? ' is-accent' : '')
+      els.matchScore.textContent = matchReady ? '匹配度 94% · 3 条原句已关联' : '待生成'
 
-      // Simulated cursor path (appears during Beat 1->2 click & Beat 4 CTA click)
-      let cx = 640, cy = 420, cOp = 0
-      if (t >= 2.0 && t < 3.6) {
-        const moveP = smoothstep(2.05, 2.78, t)
-        cx = lerp(340, 126, moveP)
-        cy = lerp(190, 138, moveP)
-        cOp = smoothstep(2.0, 2.25, t) * (1 - smoothstep(3.25, 3.55, t))
-      } else if (t >= 9.2 && t < 11.1) {
-        const moveP = smoothstep(9.25, 10.02, t)
-        cx = lerp(940, 1140, moveP)
-        cy = lerp(380, 488, moveP)
-        cOp = smoothstep(9.2, 9.45, t) * (1 - smoothstep(10.65, 11.05, t))
+      const btnPress = t >= 9.95 && t < 10.22
+      const submitted = t >= 10.22
+      els.submitBtn.className =
+        'submit-btn' +
+        (beat4Accent ? ' is-accent' : '') +
+        (btnPress ? ' is-pressed' : '')
+      els.submitBtn.textContent = submitted ? '✓ 推荐报告已生成' : '提交并生成报告'
+      els.submitMeta.className = 'submit-meta' + (submitted ? ' is-done' : '')
+      els.submitTitle.textContent = submitted ? '已入库 #3821 · 岗位匹配度 94%' : '准备入库与评估'
+      els.submitSub.textContent = submitted ? '3 条推荐理由已自动关联简历原句' : '每条结论均自动反查简历原句'
+
+      els.tbDot.className = 'tb-dot' + (submitted ? ' is-accent' : '')
+      els.resumeCount.textContent = submitted ? '3,821' : '3,820'
+      els.resumeCount.className = submitted ? 'is-lit' : ''
+
+      // Simulated cursor path across Beat 2 (clicks "+ 牛人" -> "+ 算力AI") and Beat 4 (clicks "提交并生成报告")
+      let cx = 500, cy = 400, cOp = 0
+      if (t >= 3.2 && t < 5.45) {
+        // Glide from "+ 牛人" (304, 444) straight onto "+ 算力AI" pill (324, 482)
+        const p = smoothstep(3.75, 4.42, t)
+        cx = lerp(304, 326, p)
+        cy = lerp(444, 484, p)
+        cOp = smoothstep(3.2, 3.5, t) * (1 - smoothstep(5.05, 5.42, t))
+      } else if (t >= 9.0 && t < 11.4) {
+        // Glide onto "提交并生成报告" button (1135, 718)
+        const p = smoothstep(9.1, 9.85, t)
+        cx = lerp(1030, 1138, p)
+        cy = lerp(650, 720, p)
+        cOp = smoothstep(9.0, 9.3, t) * (1 - smoothstep(10.95, 11.35, t))
       }
       els.cursor.style.opacity = cOp.toFixed(3)
       els.cursor.style.transform = `translate3d(${cx.toFixed(1)}px, ${cy.toFixed(1)}px, 0)`
     }
 
-    // Default initial state
-    window.renderAt(4.6)
+    window.renderAt(2.25)
   </script>
 </body>
 </html>

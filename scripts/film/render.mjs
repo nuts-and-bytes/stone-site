@@ -37,22 +37,37 @@ const SCENES = {
   huntline: {
     html: path.join(__dirname, 'scenes/huntline.html'),
     outPrefix: 'huntline-film',
-    previewTimes: [1.6, 4.7, 7.9, 10.55],
-    posterTime: 4.7,
+    previewTimes: [2.25, 4.65, 7.85, 10.55],
+    posterTime: 4.65,
+    focusBand: 0.048,
+    dofGain: 0.105,
+    maxBlurFrac: 0.020,
+    // Crisp zero-haze obsidian glass studio grade matching HD health-film
+    grade: {
+      deskBase: [0.0010, 0.0010, 0.0012],
+      warmTint: [0.0095, 0.0055, 0.0026],
+      rimColor: [0.22, 0.18, 0.145],
+      uiGain: 1.18,
+      exposure: 1.62,
+      bloomThresh: 0.46,
+      bloomGain: 0.24,
+      vignette: 0.36,
+      grain: 0.014,
+    },
     beats: [
-      // Beat 1: Top search bar (Y≈+370) & matched candidate 林屿 (X≈-520, Y≈+250)
-      { t: 0.0, targetX: -180, targetY: 325, focusX: -160, focusY: 360, distance: 700, elev: 54.0, azim: -17.0, roll: -3.0 },
-      { t: 2.3, targetX: -240, targetY: 300, focusX: -260, focusY: 345, distance: 685, elev: 53.6, azim: -17.2, roll: -3.0 },
-      // Beat 2: Resume original text & terracotta evidence highlight lines (center pane, Y≈+90..+145)
-      { t: 3.4, targetX: -145, targetY: 120, focusX: -165, focusY: 130, distance: 660, elev: 52.8, azim: -16.6, roll: -3.0 },
-      { t: 5.5, targetX: -135, targetY: 95, focusX: -155, focusY: 105, distance: 655, elev: 53.0, azim: -16.8, roll: -3.0 },
-      // Beat 3: Right AI workbench streaming summary text & chips (X≈+280, Y≈+120..+190)
-      { t: 6.5, targetX: 280, targetY: 155, focusX: 270, focusY: 165, distance: 665, elev: 53.8, azim: -17.4, roll: -3.0 },
-      { t: 8.8, targetX: 290, targetY: 115, focusX: 285, focusY: 125, distance: 660, elev: 54.0, azim: -17.2, roll: -3.0 },
-      // Beat 4: Action CTA button (X≈+495, Y≈-85) & confirmation pill + evidence log below, then seamless return
-      { t: 9.6, targetX: 375, targetY: -82, focusX: 530, focusY: -72, distance: 650, elev: 54.8, azim: -16.5, roll: -3.0 },
-      { t: 11.2, targetX: 375, targetY: -82, focusX: 530, focusY: -72, distance: 665, elev: 54.8, azim: -16.8, roll: -3.0 },
-      { t: 12.0, targetX: -180, targetY: 325, focusX: -160, focusY: 360, distance: 700, elev: 54.0, azim: -17.0, roll: -3.0 },
+      // Beat 1: Real HUNTLINE H emblem + sidebar + 人才录入 header + parsed PDF resume card
+      { t: 0.0, targetX: -275, targetY: 162, focusX: -265, focusY: 165, distance: 760, elev: 64.2, azim: -12.4, roll: -2.0 },
+      { t: 2.3, targetX: -255, targetY: 138, focusX: -240, focusY: 142, distance: 742, elev: 64.0, azim: -12.2, roll: -2.0 },
+      // Beat 2: Real 4-4-1 人才标签 chips ("✓ 牛人", "+ CXO", "+ 技术博士", "✓ 算力AI" + cursor press)
+      { t: 3.3, targetX: -205, targetY: -122, focusX: -215, focusY: -116, distance: 695, elev: 63.8, azim: -12.0, roll: -2.0 },
+      { t: 5.3, targetX: -200, targetY: -130, focusX: -210, focusY: -124, distance: 698, elev: 64.0, azim: -12.2, roll: -2.0 },
+      // Beat 3: Right column — "同时生成推荐报告" toggle ON + 报告抬头 (client/role) + streaming JD
+      { t: 6.2, targetX: 355, targetY: 85, focusX: 360, focusY: 92, distance: 705, elev: 64.2, azim: -12.4, roll: -2.0 },
+      { t: 8.3, targetX: 362, targetY: 18, focusX: 366, focusY: 24, distance: 698, elev: 64.4, azim: -12.2, roll: -2.0 },
+      // Beat 4: AI evidence match preview + "✓ 推荐报告已生成" terracotta button + "#3821 · 岗位匹配度 94%"
+      { t: 9.2, targetX: 355, targetY: -200, focusX: 362, focusY: -195, distance: 696, elev: 64.5, azim: -12.0, roll: -2.0 },
+      { t: 11.2, targetX: 362, targetY: -205, focusX: 368, focusY: -200, distance: 704, elev: 64.6, azim: -12.2, roll: -2.0 },
+      { t: 12.0, targetX: -275, targetY: 162, focusX: -265, focusY: 165, distance: 760, elev: 64.2, azim: -12.4, roll: -2.0 },
     ],
   },
   health: {
