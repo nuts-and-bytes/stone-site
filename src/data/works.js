@@ -1,4 +1,4 @@
-import { ghUrl } from '../config'
+import { blogUrl, ghUrl } from '../config'
 
 const BASE = import.meta.env.BASE_URL
 
@@ -46,9 +46,48 @@ export const WORKS = [
     ],
   },
   {
-    slug: 'product-quest',
+    slug: 'rex-harness',
     no: '02',
-    kicker: 'Case 02 · 3D 开放群岛游戏',
+    kicker: 'Case 02 · 本地多 Agent 调度与三速自进化运行时',
+    title: 'RexHarness · 会自进化的本地多 Agent 调度内核',
+    shortTitle: 'RexHarness',
+    artifactType: 'app',
+    filterGroup: '应用',
+    artifactLabel: '开源基础设施',
+    category: 'Agent Infra · 纯 Go 终端运行时',
+    form: '开源 CLI + TUI 中控室 (MIT)',
+    status: '98+ 并发助手实战运行中',
+    badge: '三速 RSI 飞轮 · 交互沙盘',
+    summary: '突破「同时盯 5 个终端窗口」的人力极限——你只跟唯一总控连续对话，纯 Go 零 Token 快路径负责安全放行与完结硬门禁，三速 RSI 飞轮让当前项目自动训练下一个项目。',
+    purpose:
+      '同时开四五个 Coding Agent 写大项目时，最累的往往不是模型不够聪明，而是人要不停切窗口按回车、替它们对齐上下文、验收没写完的半成品，而且上一个项目刚踩过的坑，开新项目又得重教一遍。于是我用纯 Go 在 Rex 终端之上写了一套确定性调度内核：让 #00 总控只管对话与拆单，重活按能力扇出给 ~50MB 的零 MCP 独立 worktree 沙箱。',
+    detailsHeading: '零 Token 硬门禁与三速 RSI 自进化飞轮',
+    detailsBody:
+      '后台守护进程每 4 秒零 Token 巡检屏幕流，毫秒级拦截空文件、残缺 HTML 与崩溃端口并原地打回自修；你在产物库随手提一句改稿，规则 1 秒内热推全场并由 #00 总控亲口回写领悟方案，同时从历史实战蒸馏出效用分 Top-4 精锐配方带进下一个项目。',
+    toneLight: '#F4EFE6',
+    toneDark: '#161412',
+    featured: true,
+    hasRexHarnessDemo: true,
+    posterLight: `${BASE}shots/rex-harness-light.webp`,
+    posterDark: `${BASE}shots/rex-harness-dark.webp`,
+    explorerUrl: `${BASE}embeds/rex-harness-explorer.html`,
+    liveUrl: blogUrl('posts/rex-harness-local-super-agent-and-rsi-flywheel.html'),
+    liveLabel: '读技术深度长文 ↗',
+    repoUrl: 'https://github.com/nuts-and-bytes/rex-harness',
+    media: {
+      url: 'github.com/nuts-and-bytes/rex-harness',
+      caption: 'RexHarness 产品宣贯与技术架构全图（自动跟随页面昼/夜台灯切换暖纸版与曜石版，点击图片可展开 3200px 高清原图）。',
+    },
+    stats: [
+      { value: '0 Token · <15ms', label: '纯 Go 快路径与完结硬门禁' },
+      { value: '~50 MB / 窗格', label: '动态零 MCP 裁剪 + Worktree 隔离' },
+      { value: '-97% 记忆瘦身', label: '2560字落盘→99字指针 + 三速飞轮' },
+    ],
+  },
+  {
+    slug: 'product-quest',
+    no: '03',
+    kicker: 'Case 03 · 3D 开放群岛游戏',
     title: 'Product Quest · 产品经理大冒险',
     shortTitle: 'Product Quest',
     artifactType: 'game',
@@ -85,8 +124,8 @@ export const WORKS = [
   },
   {
     slug: 'health',
-    no: '03',
-    kicker: 'Case 03 · 交互科普与播客 AI 应用',
+    no: '04',
+    kicker: 'Case 04 · 交互科普与播客 AI 应用',
     title: '懂点健康 · 图解、动画与播客精读',
     shortTitle: '懂点健康',
     artifactType: 'app',
@@ -134,8 +173,8 @@ export const WORKS = [
   },
   {
     slug: 'youdang',
-    no: '04',
-    kicker: 'Case 04 · 播客精读数字书志',
+    no: '05',
+    kicker: 'Case 05 · 播客精读数字书志',
     title: '游荡集 · 把播客读成一本书',
     shortTitle: '游荡集',
     artifactType: 'reading',
@@ -172,8 +211,8 @@ export const WORKS = [
   },
   {
     slug: 'research',
-    no: '05',
-    kicker: 'Case 05 · AI 产业深度阅读室',
+    no: '06',
+    kicker: 'Case 06 · AI 产业深度阅读室',
     title: 'Research Edition · 产业长文与报告',
     shortTitle: 'Research Edition',
     artifactType: 'reading',

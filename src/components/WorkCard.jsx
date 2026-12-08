@@ -1,4 +1,5 @@
 import AmbientMotionPlate from './AmbientMotionPlate'
+import { RexHarnessCardPreview } from './RexHarnessLab'
 
 function ArtifactIcon({ type }) {
   if (type === 'app') {
@@ -88,6 +89,10 @@ function WorkArtifactFrame({ work, isDark = false }) {
 
   if (work.hasHuntlineDemo) {
     return <HuntlineAppPreview />
+  }
+
+  if (work.hasRexHarnessDemo) {
+    return <RexHarnessCardPreview />
   }
 
   if (work.artifactType === 'game') {
